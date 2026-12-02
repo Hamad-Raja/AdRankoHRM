@@ -68,6 +68,7 @@ async function access(tx, actorId, employeeId, write = false) {
   return false;
 }
 async function upload(actorId, employeeId, metadata, bytes, mediaType) {
+  const {uploadId,...documentMetadata}=metadata;
   // Authorize before touching disk; recheck inside the committing transaction.
   await transaction(tx => access(tx, actorId, employeeId, true));
   const extension = validateContent(bytes, mediaType), storageName = `${randomUUID()}.${extension}`;
@@ -79,20 +80,32 @@ async function upload(actorId, employeeId, metadata, bytes, mediaType) {
     if (!relative || (!relative.startsWith('..' + path.sep) && relative !== '..' && !path.isAbsolute(relative))) fail(500, 'Document storage resolves inside a public root.', 'STORAGE_ERROR');
   }
   const location = filePath(storageName);
-  let committed = false, staged = false;
+  let committed = false, staged = false, replayed = false;
   try {
     await fs.writeFile(location, bytes, { flag: 'wx', mode: 0o600 });
     staged = true;
     const document = await transaction(async tx => {
       await access(tx, actorId, employeeId, true);
+      if (uploadId) {
+        // Use the existing primary key for retry identity; no schema change.
+        const existing=await tx.employeeDocument.findUnique({where:{id:uploadId}});
+        if(existing){
+          if(existing.employeeId!==employeeId||existing.actorUserId!==actorId||existing.title!==documentMetadata.title||existing.ownerVisible!==documentMetadata.ownerVisible||existing.replacesId!==(documentMetadata.replacesId||null)||existing.mediaType!==mediaType||existing.byteLength!==bytes.length)
+            fail(409,'Upload identity already belongs to a different document.','DOCUMENT_UPLOAD_CONFLICT');
+          const saved=await fs.readFile(filePath(existing.storageName));
+          if(!saved.equals(bytes))fail(409,'Upload identity already belongs to different content.','DOCUMENT_UPLOAD_CONFLICT');
+          replayed=true;
+          return Object.fromEntries(Object.keys(publicSelect).map(key=>[key,existing[key]]));
+        }
+      }
       if (metadata.replacesId) {
         const previous = await tx.employeeDocument.findFirst({ where: { id: metadata.replacesId, employeeId } });
         if (!previous) fail(400, 'Replacement must reference a document belonging to this employee.');
       }
-      const result = await tx.employeeDocument.create({ data: { ...metadata, employeeId, storageName, mediaType, byteLength: bytes.length, actorUserId: actorId }, select: publicSelect });
+      const result = await tx.employeeDocument.create({ data: { ...documentMetadata, ...(uploadId?{id:uploadId}:{}), employeeId, storageName, mediaType, byteLength: bytes.length, actorUserId: actorId }, select: publicSelect });
       await audit(tx, actorId, 'EMPLOYEE_DOCUMENT_UPLOADED', employeeId, { documentId: result.id, replacesId: result.replacesId }); return result;
     });
-    committed = true; return document;
+    committed = !replayed; return document;
   } finally { if (staged && !committed) await fs.rm(location, { force: true }); }
 }
 async function list(actorId, employeeId) {

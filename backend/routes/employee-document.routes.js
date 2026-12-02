@@ -8,7 +8,7 @@ const { csrfProtection } = require('../src/middleware/csrf');
 const service = require('../src/services/employee-document.service');
 const ApiError = require('../src/utils/ApiError');
 const router = express.Router();
-const metadataSchema = z.strictObject({ title: z.string().trim().min(1).max(120).regex(/^[^\u0000-\u001f\u007f]+$/u), ownerVisible: z.enum(['true', 'false']).transform(v => v === 'true'), replacesId: z.uuid().optional() });
+const metadataSchema = z.strictObject({ title: z.string().trim().min(1).max(120).regex(/^[^\u0000-\u001f\u007f]+$/u), ownerVisible: z.enum(['true', 'false']).transform(v => v === 'true'), replacesId: z.uuid().optional(), uploadId: z.uuid().optional() });
 router.use((req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 router.use(authenticate());
 router.param('employeeId', (req, res, next, value) => next(z.uuid().safeParse(value).success ? undefined : new ApiError(400, 'Invalid employee ID.', 'VALIDATION_ERROR')));

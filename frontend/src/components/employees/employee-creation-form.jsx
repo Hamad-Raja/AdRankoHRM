@@ -1,3 +1,4 @@
+import CnicCopyFields from './cnic-copy-fields';
 import {FieldInput} from '@/components/ui/field-input';
 import {ThemedSelect} from '@/components/ui/themed-select';
 import {teamMatchesCampaign,retainEligibleTeam} from './management-utils';
@@ -21,6 +22,7 @@ function passwordValue(){const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnop
 export default function EmployeeCreationForm({busy,blocked,onSave,onClose,onDirtyChange}){
   const {user}=useAuth(),form=useRef(null),lock=useRef(false),scrollBody=useRef(null);
   const [values,setValues]=useState(initial),[step,setStep]=useState(1),[salaryMonthEdited,setSalaryMonthEdited]=useState(false),[showPassword,setShowPassword]=useState(false),[errors,setErrors]=useState({});
+  const [cnicFiles,setCnicFiles]=useState({front:null,back:null});
   const [metadata,setMetadata]=useState(null),[loadError,setLoadError]=useState(''),[revision,setRevision]=useState(0);
   useEffect(()=>{const c=new AbortController();organization({signal:c.signal}).then(data=>{if(!c.signal.aborted){setMetadata(data);setLoadError('');}}).catch(error=>{if(!c.signal.aborted)setLoadError(error.message);});return()=>c.abort();},[revision]);
   const disabled=busy||blocked,effectiveMonth=salaryMonthEdited?values.salaryMonth:values.startDate.slice(0,7);
@@ -29,7 +31,7 @@ export default function EmployeeCreationForm({busy,blocked,onSave,onClose,onDirt
   const choices=(kind,predicate=()=>true)=>[['',`Select ${kind==='DESIGNATION'?'designation':kind.toLowerCase()}`],...units.filter(unit=>unit.kind===kind&&active(unit)&&predicate(unit)).map(unit=>[unit.id,unit.name])];
   const managers=[['','No reporting manager'],...(metadata?.eligibleManagers||[]).map(manager=>[manager.id,[manager.employee?.fullName||manager.displayName,manager.employee?.employeeCode,manager.employee?.assignments[0]?.designation?.name].filter(Boolean).join(' — ')])];
   function suggestedManager(teamId,date){return metadata?.managers?.find(item=>item.teamId===teamId&&item.effectiveFrom.slice(0,10)<=date&&(!item.effectiveTo||item.effectiveTo.slice(0,10)>=date))?.managerUserId||'';}
-  function update(next){setValues(next);onDirtyChange(JSON.stringify(next)!==JSON.stringify(initial));}
+  function update(next){setValues(next);onDirtyChange(JSON.stringify(next)!==JSON.stringify(initial)||Object.values(cnicFiles).some(Boolean));}
   function change(event){const {name,value,type,checked}=event.target,next={...values,[name]:type==='checkbox'?checked:value};
     if(name==='departmentId'||name==='campaignId')Object.assign(next,retainEligibleTeam(next,units,active));
 
@@ -45,7 +47,7 @@ export default function EmployeeCreationForm({busy,blocked,onSave,onClose,onDirt
     if(withSalary&&!validMoney(values.monthlyBasic)){setErrors({monthlyBasic:'Enter positive PKR with at most two decimals (maximum 999,999,999,999.99).'});return;}
     const profile=Object.fromEntries(profileFields.map(key=>[key,values[key].trim()||null]));
     const data={...profile,...(!values.autoCode?{employeeCode:values.employeeCode.trim().toUpperCase()}:{}),employment:{startDate:values.startDate,status:values.status,employmentType:values.employmentType||null,probationEndDate:values.probationEndDate||null,confirmedOn:values.status==='PROBATION'?null:values.confirmedOn||null,reason:'Initial employment created through Add Employee.'},organization:{departmentId:values.departmentId,campaignId:values.campaignId||null,teamId:values.teamId||null,designationId:values.designationId,reportingManagerId:values.reportingManagerId||null},portalLogin:{email:values.loginEmail.trim().toLowerCase(),password:values.password,role:values.loginRole},...(withSalary?{startingSalary:{monthlyBasic:values.monthlyBasic,effectiveMonth}}:{})};
-    lock.current=true;try{const result=await onSave(data);if(result?.issues){const mapped={};for(const issue of result.issues){const name=Object.keys(paths).find(key=>paths[key]===issue.field)||issue.field.replace(/^organization\./,'');mapped[name]=issue.message;}setErrors(mapped);if(result.issues.some(issue=>!issue.field.startsWith('startingSalary')))go(1);}}finally{lock.current=false;}
+    lock.current=true;try{const result=await onSave(data,cnicFiles);if(result?.issues){const mapped={};for(const issue of result.issues){const name=Object.keys(paths).find(key=>paths[key]===issue.field)||issue.field.replace(/^organization\./,'');mapped[name]=issue.message;}setErrors(mapped);if(result.issues.some(issue=>!issue.field.startsWith('startingSalary')))go(1);}}finally{lock.current=false;}
   }
   const field=(name,label,extra={})=><PayrollField label={label} error={errors[name]}><FieldInput className={inputClass} name={name} value={name==='salaryMonth'?effectiveMonth:values[name]} onChange={change} {...extra}/></PayrollField>;
   const select=(name,label,options,extra={})=><PayrollField label={label} error={errors[name]}><ThemedSelect className={inputClass} name={name} value={values[name]} onChange={change} {...extra}>{options.map(([value,text])=><option key={value} value={value}>{text}</option>)}</ThemedSelect></PayrollField>;
@@ -60,7 +62,8 @@ export default function EmployeeCreationForm({busy,blocked,onSave,onClose,onDirt
             <div className="space-y-2"><PayrollField label="Employee Code" error={errors.employeeCode}><FieldInput className={inputClass} name="employeeCode" readOnly={values.autoCode} required={!values.autoCode} maxLength={30} value={values.autoCode?'Assigned automatically on save':values.employeeCode} onChange={change}/></PayrollField><label className="flex items-center gap-2 text-sm text-muted-foreground font-medium"><input type="checkbox" className="accent-primary" name="autoCode" checked={values.autoCode} onChange={change}/>Generate a unique code automatically</label></div>
             {field('personalEmail','Personal Email',{type:'email',maxLength:254,placeholder:'name@example.com'})}{field('phone','Phone Number (Pakistan +92)',{type:'tel',maxLength:32,placeholder:'+92 300 1234567'})}
             <div className="sm:col-span-2">{field('address','Address',{maxLength:1000,placeholder:'Complete address'})}</div>
-            {field('cnic','CNIC (Optional)',{inputMode:'numeric',maxLength:15,pattern:'(?:[0-9]{13}|[0-9]{5}-[0-9]{7}-[0-9])',placeholder:'12345-1234567-1'})}{field('location','Location (Optional)',{maxLength:160,placeholder:'Office or city'})}
+            <div className="space-y-3 sm:col-span-2">{field('cnic','CNIC (Optional)',{inputMode:'numeric',maxLength:15,pattern:'(?:[0-9]{13}|[0-9]{5}-[0-9]{7}-[0-9])',placeholder:'12345-1234567-1'})}
+            <CnicCopyFields files={cnicFiles} disabled={disabled} onChange={(side,entry)=>{const next={...cnicFiles,[side]:entry};setCnicFiles(next);onDirtyChange(JSON.stringify(values)!==JSON.stringify(initial)||Object.values(next).some(Boolean));}}/></div>{field('location','Location (Optional)',{maxLength:160,placeholder:'Office or city'})}
             {select('departmentId','Department',choices('DEPARTMENT'),{required:true})}{select('designationId','Designation (Job Title)',choices('DESIGNATION'),{required:true})}
             {select('campaignId','Campaign',choices('CAMPAIGN',unit=>!unit.departmentId||unit.departmentId===values.departmentId),{disabled:!values.departmentId})}{select('teamId','Team',choices('TEAM',unit=>teamMatchesCampaign(unit,values.campaignId)),{disabled:!values.departmentId})}
       {values.departmentId&&choices('TEAM',unit=>teamMatchesCampaign(unit,values.campaignId)).length===1&&<p className="text-sm text-muted-foreground">{values.campaignId?'No active teams are available for the selected campaign.':'No active teams are available without a campaign.'}</p>}
