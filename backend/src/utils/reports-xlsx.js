@@ -72,9 +72,9 @@ function columnName(number) {
   return name;
 }
 
-function cell(value, reference, header) {
+function cell(value, reference, header, style) {
   if (value == null) {
-    return `<c r="${reference}"/>`;
+    return `<c r="${reference}"${style === undefined ? '' : ` s="${style}"`}/>`;
   }
 
   if (typeof value === 'number') {
@@ -86,30 +86,63 @@ function cell(value, reference, header) {
       );
     }
 
-    return `<c r="${reference}" s="2" t="n"><v>${value}</v></c>`;
+    return `<c r="${reference}" s="${style ?? 2}" t="n"><v>${value}</v></c>`;
   }
 
   if (typeof value === 'boolean') {
-    return `<c r="${reference}" t="b"><v>${Number(value)}</v></c>`;
+    return `<c r="${reference}"${style === undefined ? '' : ` s="${style}"`} t="b"><v>${Number(value)}</v></c>`;
   }
 
-  return `<c r="${reference}" s="${header ? 1 : 0}" t="inlineStr"><is><t xml:space="preserve">${spreadsheetText(value)}</t></is></c>`;
+  return `<c r="${reference}" s="${style ?? (header ? 1 : 0)}" t="inlineStr"><is><t xml:space="preserve">${spreadsheetText(value)}</t></is></c>`;
 }
 
-function worksheet(sheet) {
+function reportWidths(sheet) {
+  return sheet.headers.map((header, index) => {
+    let width = Math.max(20, String(header).length + 3);
+    for (const row of sheet.rows) {
+      for (const line of String(row[index] ?? '').split(/\r?\n/)) {
+        width = Math.max(width, Math.min(52, [...line].length) + 2);
+      }
+    }
+    return Math.min(72, width);
+  });
+}
+
+function reportRowHeight(values, widths) {
+  return Math.min(409, Math.max(24, ...values.map((value, index) =>
+    String(value ?? '').split(/\r?\n/).reduce((lines, text) =>
+      lines + Math.max(1, Math.ceil([...text].length / (widths[index] - 2))), 0) * 15 + 8
+  )));
+}
+
+function reportCellStyle(value, column, row, statusColumns) {
+  if (row === 0) return 1;
+  if (statusColumns.has(column)) return statusStyle(value);
+  if (typeof value === 'number') return row % 2 === 0 ? 4 : 2;
+  return row % 2 === 0 ? 3 : 0;
+}
+
+function worksheet(sheet, report = false) {
   const columns = sheet.headers.length;
+  const widths = report ? reportWidths(sheet) : sheet.headers.map((header, index) =>
+    sheet.name === 'Metadata' && index === 1 ? 100 : /reason|name|organization/i.test(header) ? 32 : 23
+  );
+  const statusColumns = new Set(sheet.headers.map((header, index) =>
+    /^(status|employment status|decision|classification|calendarstate)$/i.test(header) ? index : -1
+  ));
   const lines = [];
   let bytes = 0;
 
   for (const [index, values] of [sheet.headers, ...sheet.rows].entries()) {
     const line =
-      `<row r="${index + 1}"${index === 0 ? ' ht="32" customHeight="1"' : ''}>` +
+      `<row r="${index + 1}"${report ? ` ht="${index === 0 ? 36 : reportRowHeight(values, widths)}" customHeight="1"` : index === 0 ? ' ht="32" customHeight="1"' : ''}>` +
       values
         .map((value, column) =>
           cell(
             value,
             `${columnName(column + 1)}${index + 1}`,
-            index === 0
+            index === 0,
+            report ? reportCellStyle(value, column, index, statusColumns) : undefined
           )
         )
         .join('') +
@@ -139,12 +172,7 @@ function worksheet(sheet) {
     '<cols>' +
     sheet.headers
       .map((header, index) => {
-        const width =
-          sheet.name === 'Metadata' && index === 1
-            ? 100
-            : /reason|name|organization/i.test(header)
-              ? 32
-              : 23;
+        const width = widths[index];
 
         return `<col min="${index + 1}" max="${index + 1}" width="${width}" customWidth="1"/>`;
       })
@@ -179,7 +207,31 @@ const styles =
   '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
   '</styleSheet>';
 
-async function makeWorkbook(sheets, generatedAt) {
+function statusStyle(value) {
+  const status = String(value ?? '').trim().toUpperCase().replace(/[ -]+/g, '_');
+  if (['ACTIVE', 'PAID', 'COMPLETED', 'APPROVED'].includes(status)) return 5;
+  if (['PENDING', 'NOTICE_PERIOD', 'PROBATION', 'HR_APPROVED'].includes(status)) return 7;
+  if (['SUSPENDED', 'REJECTED', 'FAILED'].includes(status)) return 8;
+  return 6;
+}
+
+// Reports opt in; editable import templates retain their existing package/styles.
+// Additional style indices: banded text/number, green, neutral, amber, red.
+const reportStyles = styles
+  .replace('<fonts count="2">', '<fonts count="6">')
+  .replace('</fonts>', ['FF166534', 'FF475569', 'FF92400E', 'FF991B1B'].map(color =>
+    `<font><sz val="11"/><color rgb="${color}"/><name val="Calibri"/></font>`
+  ).join('') + '</fonts>')
+  .replace('<fills count="3">', '<fills count="8">')
+  .replace('</fills>', ['FFF3F7F5', 'FFDCFCE7', 'FFF1F5F9', 'FFFEF3C7', 'FFFEE2E2'].map(color =>
+    `<fill><patternFill patternType="solid"><fgColor rgb="${color}"/><bgColor indexed="64"/></patternFill></fill>`
+  ).join('') + '</fills>')
+  .replace('<cellXfs count="3">', '<cellXfs count="9">')
+  .replace('</cellXfs>', [[49,0,3], [0,0,3], [49,2,4], [49,3,5], [49,4,6], [49,5,7]].map(([num, font, fill]) =>
+    `<xf numFmtId="${num}" fontId="${font}" fillId="${fill}" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>`
+  ).join('') + '</cellXfs>');
+
+async function makeWorkbook(sheets, generatedAt, {report = false} = {}) {
   const zip = new JSZip();
   let size = 0;
 
@@ -264,12 +316,12 @@ async function makeWorkbook(sheets, generatedAt) {
       '</Relationships>'
   );
 
-  add('xl/styles.xml', styles);
+  add('xl/styles.xml', report ? reportStyles : styles);
 
   for (let index = 0; index < sheets.length; index++) {
     add(
       `xl/worksheets/sheet${index + 1}.xml`,
-      worksheet(sheets[index])
+      worksheet(sheets[index], report)
     );
   }
 

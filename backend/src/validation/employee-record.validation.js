@@ -12,4 +12,5 @@ const month=z.string().regex(/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/);
 const finances=z.strictObject({page,pageSize,salaryPage:page,month:month.optional()});
 const period=z.strictObject({eventsPage:page,assignmentsPage:page,pageSize});
 function normalizedCnic(value){const result=createEmployeeSchema.shape.cnic.safeParse(value);return result.success&&result.data?result.data:null;}
-module.exports={search,directoryExport,pagination,history,finances,period,empty:z.strictObject({}),id:z.uuid(),normalizedCnic};
+const exportFormat=z.strictObject({format:z.enum(['csv','xlsx']).default('csv')});
+module.exports={exportFormat,search,directoryExport,pagination,history,finances,period,empty:z.strictObject({}),id:z.uuid(),normalizedCnic};

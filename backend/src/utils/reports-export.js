@@ -421,7 +421,8 @@ async function encodeReport(data) {
           ],
         },
       ],
-      meta.generatedAt
+      meta.generatedAt,
+      { report: true }
     );
   }
 

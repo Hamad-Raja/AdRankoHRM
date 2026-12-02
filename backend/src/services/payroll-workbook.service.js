@@ -11,7 +11,7 @@ async function template(userId,input){
 }
 async function report(userId,filters){
  const data=await payroll.monthlyWorkspace(userId,{...filters,page:1,pageSize:10001});if(data.total>10000)throw new ApiError(413,'Narrow the filters to at most 10,000 employees.','EXPORT_TOO_LARGE');
- return makeWorkbook([{name:'Metadata',headers:['Setting','Value'],rows:[['Report','Payroll report — not an import template'],['Month',filters.month],['Scope','All matching employees, including missing payroll and salary states; not restricted to the current page.'],['Currency','PKR']]},{name:'Payroll report',headers:['Employee ID','Code','Name','Month','Status','Monthly basic','Net payable'],rows:data.rows.map(row=>[row.employee.id,row.employee.employeeCode,row.employee.fullName,data.month,row.status,row.monthlyBasic??'Not configured',row.netPay??'Not prepared'])}],new Date());
+ return makeWorkbook([{name:'Metadata',headers:['Setting','Value'],rows:[['Report','Payroll report — not an import template'],['Month',filters.month],['Scope','All matching employees, including missing payroll and salary states; not restricted to the current page.'],['Currency','PKR']]},{name:'Payroll report',headers:['Employee ID','Code','Name','Month','Status','Monthly basic','Net payable'],rows:data.rows.map(row=>[row.employee.id,row.employee.employeeCode,row.employee.fullName,data.month,row.status,row.monthlyBasic??'Not configured',row.netPay??'Not prepared'])}],new Date(),{report:true});
 }
 async function importPreview(userId,buffer){
  // Check existing management scope before spending time parsing private workbooks.

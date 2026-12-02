@@ -25,3 +25,21 @@ test('new batch contract rejects invalid identities/months, duplicates and exces
 test('shared writer emits W3CDTF timestamps for Date and string callers',async()=>{
  for(const input of [new Date('2026-12-02T00:00:00Z'),'2026-12-02T00:00:00Z']){const z=await JSZip.loadAsync(await makeWorkbook([{name:'Metadata',headers:['Setting','Value'],rows:[]}],input));const core=await z.file('docProps/core.xml').async('string');assert(core.includes('>2026-12-02T00:00:00.000Z</dcterms:created>'));const rels=await z.file('_rels/.rels').async('string');assert(rels.includes('http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties'));}
  });
+
+test('report styling preserves every typed value and leaves import-template styling unchanged',async()=>{
+ const sheets=[{name:'Report',headers:['Employee','Employment Status','Amount','Date','Note','Flag'],rows:[['Active','ACTIVE','00100.20','2026-12-01','=literal & <text>',true],['Long employee name '.repeat(5),'NOTICE_PERIOD',0,null,'line one\nline two',false],['Other','REJECTED',125.75,'2026-11-30','',null],['Exited','EXITED',null,null,null,null]]}];
+ const plain=await makeWorkbook(sheets,new Date('2026-12-02T00:00Z'));
+ const styled=await makeWorkbook(sheets,new Date('2026-12-02T00:00Z'),{report:true});
+ const cells=async bytes=>{const zip=await JSZip.loadAsync(bytes),xml=await zip.file('xl/worksheets/sheet1.xml').async('string');return [...xml.matchAll(/<c\b[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g)].map(match=>match[0].replace(/ s="\d+"/g,''));};
+ assert.deepEqual(await cells(styled),await cells(plain));
+ const z=await JSZip.loadAsync(styled),xml=await z.file('xl/worksheets/sheet1.xml').async('string'),style=await z.file('xl/styles.xml').async('string');
+ assert.match(xml,/<pane ySplit="1"[^>]*state="frozen"/);
+ assert.match(xml,/<autoFilter ref="A1:F5"/);
+ assert.match(xml,/<row r="1" ht="36" customHeight="1"/);
+ assert.match(xml,/<col min="1" max="1" width="54"/);
+ for(const [cell,index]of [['B2',5],['B3',7],['B4',8],['B5',6],['A2',0],['A3',3],['C3',4]])assert.match(xml,new RegExp('<c r="'+cell+'" s="'+index+'"'));
+ assert.match(style,/<color rgb="FFFFFFFF"/);assert.match(style,/FF065F46/);
+ const template=await JSZip.loadAsync(plain);assert.match(await template.file('xl/styles.xml').async('string'),/<cellXfs count="3">/);
+ assert.doesNotMatch(await template.file('xl/worksheets/sheet1.xml').async('string'),/s="[3-8]"/);
+ const v=require('../src/validation/employee-record.validation');assert.deepEqual(v.exportFormat.parse({}),{format:'csv'});assert(v.exportFormat.safeParse({format:'xlsx'}).success);assert(!v.exportFormat.safeParse({format:'pdf'}).success);
+});
