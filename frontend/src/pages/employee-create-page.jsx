@@ -40,7 +40,7 @@ export default function EmployeeCreatePage(){
     for(const side of ['front','back']){
       const entry=copyState.current[side];if(!entry||entry.status==='saved')continue;
       try{
-        const saved=await uploadDocument(employee.id,{title:side==='front'?'CNIC \u2014 Front':'CNIC \u2014 Back',ownerVisible:'false',uploadId:entry.uploadId},entry.file,{csrfToken:getCsrfToken(),signal});
+        const saved=await uploadDocument(employee.id,{title:side==='front'?'CNIC \u2014 Front':'CNIC \u2014 Back',ownerVisible:'false',cnicSide:side,uploadId:entry.uploadId},entry.file,{csrfToken:getCsrfToken(),signal});
         if(saved?.id!==entry.uploadId||saved?.employeeId!==employee.id)throw new ApiError('The document save could not be confirmed.',{code:'INVALID_RESPONSE'});
         if(!alive.current||signal.aborted)return;
         const next={...copyState.current,[side]:{...entry,status:'saved',error:null,uncertain:false}};copyState.current=next;setCopies(next);

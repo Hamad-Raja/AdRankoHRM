@@ -4,10 +4,11 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { inflateSync } = require('node:zlib');
 const { actor, audit, transaction, fail } = require('./organization.service');
+const {isCnic,validateCnic}=require('../utils/cnic-document-validation');
 const MAX_BYTES = 5 * 1024 * 1024;
 const {storageRoot, publicRoots} = require('../config/document-storage').getDocumentStorage();
 function filePath(name) {
-  if (!/^[a-f0-9-]{36}\.(txt|png)$/.test(name)) fail(500, 'Document storage record is invalid.', 'STORAGE_ERROR');
+  if (!/^[a-f0-9-]{36}\.(txt|png|jpg|pdf)$/.test(name)) fail(500, 'Document storage record is invalid.', 'STORAGE_ERROR');
   return path.join(storageRoot, name);
 }
 function crc32(buffer) {
@@ -68,10 +69,12 @@ async function access(tx, actorId, employeeId, write = false) {
   return false;
 }
 async function upload(actorId, employeeId, metadata, bytes, mediaType) {
-  const {uploadId,...documentMetadata}=metadata;
+  const {uploadId,cnicSide,...documentMetadata}=metadata;
+  const cnic=isCnic(metadata);
+  if(cnic&&(metadata.ownerVisible!==false||cnicSide&&metadata.title!==`CNIC \u2014 ${cnicSide==='front'?'Front':'Back'}`))fail(400,'CNIC copies must use their Front/Back label and remain private to HR/Admin.');
   // Authorize before touching disk; recheck inside the committing transaction.
   await transaction(tx => access(tx, actorId, employeeId, true));
-  const extension = validateContent(bytes, mediaType), storageName = `${randomUUID()}.${extension}`;
+  const extension = cnic?await validateCnic(bytes,mediaType):validateContent(bytes, mediaType), storageName = `${randomUUID()}.${extension}`;
   await fs.mkdir(storageRoot, { recursive: true, mode: 0o700 });
   const realRoot = await fs.realpath(storageRoot);
   for (const root of publicRoots) {

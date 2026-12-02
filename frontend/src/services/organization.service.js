@@ -14,6 +14,6 @@ export const uploadDocument = async (id, metadata, file, options) => (await apiR
 export async function downloadDocument(id, document) {
   const blob = await apiRequest(`/employee-files/${encodeURIComponent(id)}/documents/${encodeURIComponent(document.id)}/download`, { download: true });
   const url = URL.createObjectURL(blob), anchor = window.document.createElement('a');
-  anchor.href = url; anchor.download = `document-${document.id}.${document.mediaType === 'image/png' ? 'png' : 'txt'}`;
+  anchor.href = url; anchor.download = `document-${document.id}.${({'image/png':'png','image/jpeg':'jpg','application/pdf':'pdf','text/plain':'txt'})[document.mediaType]||'bin'}`;
   anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
