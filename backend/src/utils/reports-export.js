@@ -428,7 +428,7 @@ async function encodeReport(data) {
 
   return {
     buffer,
-    filename: `AdRankoHRM-${meta.report}-${meta.period.dateFrom}-to-${meta.period.dateTo}.${format}`,
+    filename: reportFilename(meta.report, meta.period, format),
     contentType:
       format === 'csv'
         ? 'text/csv; charset=utf-8'
@@ -436,7 +436,21 @@ async function encodeReport(data) {
   };
 }
 
+function reportFilename(report, period, format) {
+  const name = {
+    monthly: 'Monthly-Attendance-Summary',
+    attendance: 'Attendance-Details',
+    corrections: 'Attendance-Corrections-and-Decisions',
+  }[report];
+  const fullMonth = period.month && period.dateFrom === `${period.month}-01` &&
+    period.dateTo.startsWith(`${period.month}-`) &&
+    new Date(Date.parse(period.dateTo) + 86400000).getUTCDate() === 1;
+  const selectedPeriod = fullMonth ? period.month : `${period.dateFrom}-to-${period.dateTo}`;
+  return `AdRankoHRM-${name}-${selectedPeriod}.${format}`;
+}
+
 module.exports = {
+  reportFilename,
   encodeReport,
   csvCell,
   localTime,

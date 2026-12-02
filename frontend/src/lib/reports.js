@@ -303,7 +303,16 @@ export function reportFilename(report, meta, format) {
     );
   }
 
-  return `AdRankoHRM-${report}-${meta.period.dateFrom}-to-${meta.period.dateTo}.${format}`;
+  const name = {
+    monthly: 'Monthly-Attendance-Summary',
+    attendance: 'Attendance-Details',
+    corrections: 'Attendance-Corrections-and-Decisions',
+  }[report];
+  const period = meta.period;
+  const fullMonth = period.month && period.dateFrom === `${period.month}-01` &&
+    period.dateTo.startsWith(`${period.month}-`) &&
+    new Date(Date.parse(period.dateTo) + 86400000).getUTCDate() === 1;
+  return `AdRankoHRM-${name}-${fullMonth ? period.month : `${period.dateFrom}-to-${period.dateTo}`}.${format}`;
 }
 
 export async function validateReportBlob(blob, format) {

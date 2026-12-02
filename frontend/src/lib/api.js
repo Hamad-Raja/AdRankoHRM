@@ -23,7 +23,7 @@ const API_BASE_URL = getApiBaseUrl();
 
 export async function apiRequest(
   path,
-  { method = "GET", body, csrfToken, signal, mediaType, download = false } = {}
+  { method = "GET", body, csrfToken, signal, mediaType, download = false, includeFilename = false } = {}
 ) {
   if (
     typeof path !== "string" ||
@@ -66,7 +66,14 @@ export async function apiRequest(
       return null;
     }
 
-    if (download && response.ok) return await response.blob();
+    if (download && response.ok) {
+      const blob = await response.blob();
+      if (includeFilename) return {
+        blob,
+        filename: response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/i)?.[1],
+      };
+      return blob;
+    }
 
     const contentType = response.headers.get("content-type") || "";
 

@@ -17,8 +17,8 @@ router.post('/salaries/:employeeId',csrfProtection,run(req=>service.saveSalary(r
 router.post('/preview',csrfProtection,run(req=>service.preview(req.auth.user.id,parse(schema.preview,req.body))));
 router.get('/',run(req=>service.list(req.auth.user.id,parse(schema.list,req.query))));
 const workbook=require('../src/services/payroll-workbook.service');
-const download=work=>async(req,res,next)=>{try{const buffer=await work(req);res.setHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');res.setHeader('Content-Disposition','attachment; filename="payroll.xlsx"');res.send(buffer);}catch(e){next(e);}};
-router.get('/export',download(req=>{const filters=parse(schema.list,req.query);if(!filters.month)throw new ApiError(400,'Select a payroll month.','VALIDATION_ERROR');return workbook.report(req.auth.user.id,filters);}));
+const download=(work,filename=()=>'payroll.xlsx')=>async(req,res,next)=>{try{const buffer=await work(req);res.setHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');res.setHeader('Content-Disposition','attachment; filename="'+filename(req)+'"');res.send(buffer);}catch(e){next(e);}};
+router.get('/export',download(req=>{const filters=parse(schema.list,req.query);if(!filters.month)throw new ApiError(400,'Select a payroll month.','VALIDATION_ERROR');return workbook.report(req.auth.user.id,filters);},req=>'AdRankoHRM-Monthly-Payroll-Report-'+req.query.month+'.xlsx'));
 router.post('/adjustment-template',authorize('HR'),csrfProtection,download(req=>workbook.template(req.auth.user.id,parse(schema.template,req.body))));
 router.post('/import/preview',authorize('HR'),csrfProtection,require('express').raw({type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',limit:'2mb'}),run(req=>workbook.importPreview(req.auth.user.id,req.body)));
 router.post('/',authorize('HR'),csrfProtection,run(req=>service.createDraft(req.auth.user.id,parse(schema.draft,req.body))));
