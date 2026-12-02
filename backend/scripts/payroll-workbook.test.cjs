@@ -21,3 +21,7 @@ test('new batch contract rejects invalid identities/months, duplicates and exces
  assert(schema.changes.safeParse({month:'2026-11',items:[item]}).success);
  for(const input of [{month:'2026-13',items:[item]},{month:'2026-11',items:[{...item,recordId:'not-an-id'}]},{month:'2026-11',items:[item,item]},{month:'2026-11',items:Array.from({length:26},()=>({...item,recordId:randomUUID()}))},{month:'2026-11',items:[{...item,expectedVersion:0}]}])assert.equal(schema.changes.safeParse(input).success,false);
 });
+
+test('shared writer emits W3CDTF timestamps for Date and string callers',async()=>{
+ for(const input of [new Date('2026-12-02T00:00:00Z'),'2026-12-02T00:00:00Z']){const z=await JSZip.loadAsync(await makeWorkbook([{name:'Metadata',headers:['Setting','Value'],rows:[]}],input));const core=await z.file('docProps/core.xml').async('string');assert(core.includes('>2026-12-02T00:00:00.000Z</dcterms:created>'));const rels=await z.file('_rels/.rels').async('string');assert(rels.includes('http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties'));}
+ });
