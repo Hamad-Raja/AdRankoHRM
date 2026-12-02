@@ -38,9 +38,9 @@ if(['--phase4','--phase5','--phase6','--phase7'].some(arg=>process.argv.includes
 
  }
  if(['--phase6','--phase7'].some(arg=>process.argv.includes(arg))){
- const {makeWorkbook}=require(path.join(backend,'src/utils/reports-xlsx')),{readWorkbook}=require(path.join(backend,'src/utils/payroll-workbook')),{HEADERS,VERSION}=require(path.join(backend,'src/services/payroll-workbook.service'));
+ const {makeWorkbook}=require(path.join(backend,'src/utils/reports-xlsx')),{readWorkbook}=require(path.join(backend,'src/utils/payroll-workbook')),{HEADERS,LEGACY_VERSION:VERSION}=require(path.join(backend,'src/services/payroll-workbook.service'));
  const h=await prisma.payrollRecord.findFirst({where:{employeeId:concurrent.id}});let current=(await api('HR','GET','/'+draftId)).body.data,other=(await api('HR','GET','/'+h.id)).body.data;
- const downloaded=await contexts.HR.request.post('http://localhost:3040/api/payroll/adjustment-template',{data:{month:'2026-11',recordIds:[draftId,h.id]},headers:{origin:process.env.FRONTEND_ORIGIN,'x-csrf-token':tokens.HR}});assert.equal(downloaded.status(),200);const decoded=await readWorkbook(await downloaded.body());assert.equal(decoded.Payroll.length,3);assert.equal(decoded.Adjustments.length,1);
+ const downloaded=await contexts.HR.request.post('http://localhost:3040/api/payroll/adjustment-template',{data:{month:'2026-11',recordIds:[draftId,h.id]},headers:{origin:process.env.FRONTEND_ORIGIN,'x-csrf-token':tokens.HR}});assert.equal(downloaded.status(),200);const decoded=await readWorkbook(await downloaded.body());assert.equal(decoded.Payroll.length,3);assert.equal(decoded.Adjustments.length,101);
  const instructions=[['Template version',VERSION],['Month','2026-11']],groupKey=randomUUID(),lineKey=randomUUID();
  const payrollRows=[[current.employeeId,current.employeeName,current.id,current.month,String(current.version),current.salaryVersionId,groupKey,'','0','Synthetic imported zero worked days'],[other.employeeId,other.employeeName,other.id,other.month,String(other.version),other.salaryVersionId,randomUUID(),'22','999','Synthetic invalid group']];
  const additions=[[current.employeeId,current.month,lineKey,'EARNING','BONUS','Imported named bonus','100','Synthetic spreadsheet reason'],[other.employeeId,other.month,randomUUID(),'EARNING','OTHER','Must not partially save','100','Synthetic invalid group']];

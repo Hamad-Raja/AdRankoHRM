@@ -43,3 +43,21 @@ test('report styling preserves every typed value and leaves import-template styl
  assert.doesNotMatch(await template.file('xl/worksheets/sheet1.xml').async('string'),/s="[3-8]"/);
  const v=require('../src/validation/employee-record.validation');assert.deepEqual(v.exportFormat.parse({}),{format:'csv'});assert(v.exportFormat.safeParse({format:'xlsx'}).success);assert(!v.exportFormat.safeParse({format:'pdf'}).success);
 });
+
+test('simplified template manages identities, restricts employee choices and supports explicit legacy imports',async()=>{
+ const payrollPath=require.resolve('../src/services/payroll.service'),prismaPath=require.resolve('../src/config/prisma'),servicePath=require.resolve('../src/services/payroll-workbook.service');
+ const originals=[payrollPath,prismaPath,servicePath].map(key=>[key,require.cache[key]]),records=Array.from({length:25},(_,i)=>({id:randomUUID(),employeeId:randomUUID(),employeeCode:'SYN-'+i,employeeName:'Synthetic '+i,month:'2026-11',version:1,salaryVersionId:randomUUID(),status:'DRAFT'}));let manifest;
+ const payroll={list:async()=>({}),detail:async(_,id)=>records.find(r=>r.id===id),batchChanges:async(_,input)=>({results:input.items.map(i=>({recordId:i.recordId,outcome:'READY',previewHash:'a'.repeat(64)})),totals:{before:'0.00',after:'0.00',impact:'0.00'},failed:0})};
+ require.cache[payrollPath]={exports:payroll};require.cache[prismaPath]={exports:{auditLog:{create:async({data})=>{manifest=data.metadata;},findFirst:async()=>({metadata:manifest}),findMany:async()=>[]}}};delete require.cache[servicePath];
+ try{
+  const service=require(servicePath),bytes=await service.template('synthetic',{month:'2026-11',recordIds:records.map(r=>r.id)}),parsed=await readWorkbook(bytes),zip=await JSZip.loadAsync(bytes);
+  assert.equal(parsed.Payroll.length,26);assert.equal(parsed.Adjustments.length,1251);assert.equal(manifest.slots,1250);
+  assert.match(await zip.file('xl/worksheets/sheet3.xml').async('string'),/<formula1>PayrollEmployees<\/formula1>/);
+  assert.match(await zip.file('xl/worksheets/sheet2.xml').async('string'),/hidden="1"/);
+  const sheet=await zip.file('xl/worksheets/sheet2.xml').async('string');zip.file('xl/worksheets/sheet2.xml',sheet.replace(/<c r="D2"[^>]*?(?:\/>|>[\s\S]*?<\/c>)/,'<c r="D2" t="n"><v>0</v></c>').replace(/<c r="E2"[^>]*?(?:\/>|>[\s\S]*?<\/c>)/,'<c r="E2" t="inlineStr"><is><t>Synthetic explicit zero</t></is></c>'));
+  const filled=await zip.generateAsync({type:'nodebuffer'}),a=await service.importPreview('synthetic',filled),b=await service.importPreview('synthetic',filled);assert.deepEqual(a.input,b.input);assert.equal(a.input.items[0].workedDays,'0');assert.equal(a.input.items[0].operationKey,manifest.employees[0].operationKey);
+  const r=records[0],legacy=await makeWorkbook([{name:'Instructions',headers:['Setting','Value'],rows:[['Template version',service.LEGACY_VERSION],['Month','2026-11']]},{name:'Payroll',headers:service.HEADERS.Payroll,rows:[[r.employeeId,r.employeeName,r.id,r.month,'1',r.salaryVersionId,randomUUID(),'','0','Synthetic V1 compatibility']]},{name:'Adjustments',headers:service.HEADERS.Adjustments,rows:[]}],new Date());
+  assert.equal((await service.importPreview('synthetic',legacy)).input.items[0].workedDays,'0');
+  const unknown=await JSZip.loadAsync(legacy);unknown.file('xl/worksheets/sheet1.xml',(await unknown.file('xl/worksheets/sheet1.xml').async('string')).replace(service.LEGACY_VERSION,'UNSUPPORTED_VERSION'));await assert.rejects(()=>unknown.generateAsync({type:'nodebuffer'}).then(buffer=>service.importPreview('synthetic',buffer)),/Unsupported template version/);
+ }finally{for(const[key,value]of originals){if(value)require.cache[key]=value;else delete require.cache[key];}}
+});
