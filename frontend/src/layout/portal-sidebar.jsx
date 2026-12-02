@@ -30,6 +30,9 @@ const ROLE_LABELS = {
   EMPLOYEE: "Employee",
 };
 
+const EMPLOYMENT_LINK = {label:'Employment',to:'/employment',icon:BriefcaseBusiness};
+const PROFILE_LINK = {label:'My Profile',to:'/my-profile',icon:UserRound};
+
 const MANAGEMENT_NAVIGATION = [
   {
     label: "Dashboard",
@@ -62,20 +65,12 @@ const MANAGEMENT_NAVIGATION = [
     to: "/payroll",
     icon: WalletCards,
   },
+  EMPLOYMENT_LINK,
   {
     label: "Reports",
     to: "/reports",
     icon: ChartNoAxesColumnIncreasing,
-  },
-  {
-    label: "Announcements",
-    to: "/announcements",
-    icon: Megaphone,
-  },
-  {
-    label: "Notifications",
-    to: "/notifications",
-    icon: Bell,
+    end: false,
   },
   {
     label: "My Payslips",
@@ -87,6 +82,17 @@ const MANAGEMENT_NAVIGATION = [
     to: "/attendance-settings",
     icon: Settings2,
   },
+  {
+    label: "Announcements",
+    to: "/announcements",
+    icon: Megaphone,
+  },
+  {
+    label: "Notifications",
+    to: "/notifications",
+    icon: Bell,
+  },
+  PROFILE_LINK,
 ];
 
 const MANAGER_NAVIGATION = [
@@ -114,12 +120,14 @@ const MANAGER_NAVIGATION = [
     label: "Reports",
     to: "/reports",
     icon: ChartNoAxesColumnIncreasing,
+    end: false,
   },
   {
     label: "My Payslips",
     to: "/my-payslips",
     icon: FileText,
   },
+  EMPLOYMENT_LINK,
   {
     label: "Announcements",
     to: "/announcements",
@@ -130,6 +138,7 @@ const MANAGER_NAVIGATION = [
     to: "/notifications",
     icon: Bell,
   },
+  PROFILE_LINK,
 ];
 
 const EMPLOYEE_NAVIGATION = [
@@ -152,12 +161,14 @@ const EMPLOYEE_NAVIGATION = [
     label: "My Reports",
     to: "/reports",
     icon: ChartNoAxesColumnIncreasing,
+    end: false,
   },
   {
     label: "My Payslips",
     to: "/my-payslips",
     icon: FileText,
   },
+  EMPLOYMENT_LINK,
   {
     label: "Announcements",
     to: "/announcements",
@@ -168,6 +179,7 @@ const EMPLOYEE_NAVIGATION = [
     to: "/notifications",
     icon: Bell,
   },
+  PROFILE_LINK,
 ];
 
 const NAVIGATION_BY_ROLE = {
@@ -179,11 +191,11 @@ const NAVIGATION_BY_ROLE = {
     {label:'Leave Overview',to:'/leaves?view=management',icon:CalendarRange},
     {label:'Payroll',to:'/payroll',icon:WalletCards},
     {label:'Employment Management',to:'/employment',icon:BriefcaseBusiness},
-    {label:'Reports',to:'/reports',icon:ChartNoAxesColumnIncreasing},
     {label:'Employee Records',to:'/employee-records',icon:ContactRound},
-    {label:'Announcements',to:'/announcements',icon:Megaphone},
+    {label:'Reports',to:'/reports',icon:ChartNoAxesColumnIncreasing,end:false},
     {label:'Attendance Settings',to:'/attendance-settings',icon:Settings2},
     {label:'Global Audit Log',to:'/audit',icon:ScrollText},
+    {label:'Announcements',to:'/announcements',icon:Megaphone},
     {label:'Account & Security',to:'/my-profile?tab=security',icon:ShieldCheck},
   ],
   HR: MANAGEMENT_NAVIGATION,
@@ -202,7 +214,7 @@ export default function PortalSidebar({ onNavigate }) {
     ? "/my-profile?tab=security"
     : "/dashboard";
 
-  const navigation = user.role==='ADMIN' ? NAVIGATION_BY_ROLE.ADMIN : [...(NAVIGATION_BY_ROLE[user.role] || []),{label:'Employment',to:'/employment',icon:BriefcaseBusiness},{label:'My Profile',to:'/my-profile',icon:UserRound}];
+  const navigation = NAVIGATION_BY_ROLE[user.role] || [EMPLOYMENT_LINK,PROFILE_LINK];
 
   // Preserve the existing first-login password-change restriction.
   const visibleItems = user.mustChangePassword
