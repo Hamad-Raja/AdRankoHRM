@@ -1,22 +1,24 @@
 import {FieldInput} from '@/components/ui/field-input';
 import {ThemedSelect} from '@/components/ui/themed-select';
 import {useEffect,useRef,useState} from 'react';
+import {Calculator,LoaderCircle} from 'lucide-react';
 import {useAuth} from '@/context/auth-context';
 import {Button} from '@/components/ui/button';
 import {payrollRequest} from '@/services/payroll.service';
 import Dialog from './payroll-dialog';
 import {PayrollField,PayrollFinancialComparison} from './payroll-fields';
-import {deductionTypes,earningTypes,inputClass,pkr,readable,adjustmentTotal} from './payroll-format';
+import {deductionTypes,earningTypes,inputClass,pkr,readable,adjustmentTotal,preparationMonth} from './payroll-format';
 import {Adjustments} from './payroll-draft-dialog';
-import {PreparationPreview} from './payroll-preparation-parts';
+import {PreparationHeader,AdjustmentSummary,PreparationPreview} from './payroll-preparation-parts';
 
 function SelectedPayrollEditor({row,record,values,changed,busy,onEdit,error,onReload}){
- const {getCsrfToken}=useAuth(),section=useRef(null),pending=useRef(null);
+ const {getCsrfToken}=useAuth(),section=useRef(null),pending=useRef(null),panels=useRef({});
  const [preview,setPreview]=useState(null),[previewBusy,setPreviewBusy]=useState(''),[previewError,setPreviewError]=useState(null);
  const input={employeeId:record.employeeId,month:record.month,...values};
  const signature=JSON.stringify({input,version:record.version,salaryVersionId:record.salaryVersionId});
  useEffect(()=>()=>{pending.current?.abort();pending.current=null;},[signature]);
  const current=preview?.signature===signature?preview.data:null,issue=previewError?.signature===signature?previewError.error:null;
+ useEffect(()=>{const panel=panels.current[issue?.details?.field?.split('.')[0]];if(panel)panel.open=true;},[issue]);
  function change(key,value){
   pending.current?.abort();pending.current=null;setPreview(null);setPreviewError(null);setPreviewBusy('');onEdit(key,value);
  }
@@ -28,15 +30,17 @@ function SelectedPayrollEditor({row,record,values,changed,busy,onEdit,error,onRe
   catch(error){if(!controller.signal.aborted)setPreviewError({signature,error});}
   finally{if(pending.current===controller){pending.current=null;setPreviewBusy('');}}
  }
- return <section ref={section} aria-label={'Payroll editor - '+record.employeeCode} className="min-w-0 space-y-4 rounded-xl border p-4">
-  <header className="space-y-2"><h3 className="break-words font-semibold">{record.employeeName} · {record.employeeCode}</h3><p className="text-sm text-muted-foreground">Monthly basic (saved draft): <span className="font-semibold text-foreground">{pkr(record.monthlyBasic)}</span> · {changed?'Unsaved changes':'Unchanged'}</p><p className="text-sm text-muted-foreground">Saved earned basic: {pkr(record.earnedBasic)} · Saved net payable: {pkr(record.netPay)}</p></header>
-  <div className="grid gap-3 sm:grid-cols-2">{[['totalPayableDays','Payable days'],['workedDays','Worked days']].map(([key,label])=><PayrollField key={key} label={label+' - '+record.employeeCode}><FieldInput className={inputClass} required type="number" step="0.01" min={key==='workedDays'?'0':'0.01'} max="31" value={row[key]} onChange={e=>change(key,e.target.value)}/></PayrollField>)}</div>
-  {['earnings','deductions'].map(kind=><section key={kind} aria-label={kind==='earnings'?'Additional earnings':'Deductions'} className="min-w-0 space-y-3 rounded-xl border border-border p-3"><h4 className="flex flex-wrap items-center justify-between gap-2 font-semibold"><span>{kind==='earnings'?'Additional earnings':'Deductions'} ({row[kind].length})</span><span className="text-sm text-muted-foreground">{adjustmentTotal(row[kind])}</span></h4><Adjustments compact kind={kind} items={row[kind]} disabled={busy} onChange={items=>change(kind,items)}/></section>)}
+ return <section ref={section} aria-label={'Payroll editor - '+record.employeeCode} className="min-w-0 rounded-xl border p-4">
+  <fieldset className="min-w-0 space-y-5"><legend className="sr-only">{record.employeeName} · {record.employeeCode}</legend>
+  <PreparationHeader employee={{id:record.employeeId,fullName:record.employeeName,employeeCode:record.employeeCode}} monthlyBasic={record.monthlyBasic}/>
+  <p className="text-xs text-muted-foreground">Monthly basic shown is the saved draft snapshot. {changed?'Unsaved changes.':'Unchanged.'}</p>
+  <section aria-label="Payroll information" className="space-y-3"><h3 className="font-semibold">Pay Calculation Basis</h3><div className="grid min-w-0 gap-4 sm:grid-cols-2">{[['totalPayableDays','Total Payable Days'],['workedDays','Worked Days']].map(([key,label])=><PayrollField key={key} label={label}><FieldInput className={inputClass} name={key} required type="number" inputMode="decimal" step="0.01" min={key==='workedDays'?'0':'0.01'} max="31" value={row[key]} onChange={e=>change(key,e.target.value)}/></PayrollField>)}</div><p className="text-xs text-muted-foreground">Enter up to 31 payable days with at most two decimal places. Attendance does not replace your entered days.</p></section>
+  {['earnings','deductions'].map(kind=><details key={kind} ref={node=>{panels.current[kind]=node;}} className="group min-w-0 rounded-xl border border-border"><AdjustmentSummary kind={kind} count={row[kind].length} total={adjustmentTotal(row[kind])}/><div className="border-t border-border p-3"><Adjustments compact kind={kind} items={row[kind]} disabled={busy} onChange={items=>change(kind,items)} error={issue?.details?.field?.startsWith(kind)?issue.message:null}/></div></details>)}
   {issue&&<p role="alert" className="text-sm text-destructive">{issue.message}</p>}
-  <PreparationPreview preview={current} label={'Payroll preview - '+record.employeeCode}><Button type="button" variant="outline" disabled={busy||previewBusy===signature} onClick={()=>void calculate()}>{previewBusy===signature?'Calculating...':'Calculate preview'}</Button></PreparationPreview>
-  <PayrollField label={'Reason for change - '+record.employeeCode}><FieldInput className={inputClass} name="reason" required={changed} maxLength={1000} value={row.reason} onChange={e=>onEdit('reason',e.target.value)}/></PayrollField>
+  <PreparationPreview preview={current} showMonth={false} label={'Payroll preview - '+record.employeeCode}><Button type="button" variant="outline" disabled={busy||previewBusy===signature} onClick={()=>void calculate()}>{previewBusy===signature?<LoaderCircle className="animate-spin" aria-hidden="true"/>:<Calculator aria-hidden="true"/>}{previewBusy===signature?'Calculating...':'Calculate preview'}</Button></PreparationPreview>
+  <PayrollField label="Reason for Change" hint="Required for payroll audit history."><FieldInput className={inputClass} name="reason" required={changed} maxLength={1000} placeholder="e.g. Worked days corrected from 20 to 22." value={row.reason} onChange={e=>onEdit('reason',e.target.value)}/></PayrollField>
   {error&&<div className="space-y-2"><p role="alert" className="text-sm text-destructive">{error}</p><Button type="button" variant="outline" disabled={busy} onClick={onReload}>Reload saved draft; keep entered edits</Button></div>}
- </section>;
+  </fieldset></section>;
 }
 
 export default function PayrollChangesDialog({selection,onClose,onSaved}){
@@ -59,8 +63,8 @@ export default function PayrollChangesDialog({selection,onClose,onSaved}){
    if(apply){setUncertain(false);setResult(data);setRowErrors(Object.fromEntries(data.results.filter(row=>row.outcome==='FAILED').map(row=>[row.recordId,row.reason])));setSettled(old=>[...new Set([...old,...data.results.filter(row=>['CREATED','SKIPPED','UNCHANGED'].includes(row.outcome)).map(row=>row.recordId)])]);await onSaved();}else{setReview(data);setPending({...body,items:body.items.filter(item=>data.results.some(row=>row.recordId===item.recordId&&row.outcome==='READY')).map(item=>({...item,previewHash:data.results.find(row=>row.recordId===item.recordId).previewHash}))});}
   }catch(e){setError(e);if(apply&&(!e.status||e.status>=500))setUncertain(true);}finally{guard.current=false;setBusy(false);}
  }
- return <Dialog title={result?(editing?'Draft edit results':'Adjustment results'):review?(editing?'Review draft edits':'Review draft adjustments'):(editing?'Edit selected drafts':'Add earning/deduction to all')} description={selection.month+' · '+selection.rows.length+' selected drafts'} wide busy={busy} error={error} uncertain={uncertain} onReload={()=>request(true)} recoveryLabel="Retry same operation safely" recoveryDescription="A save may already have completed. Retry this exact operation to recover its durable result without adding duplicate items." onClose={onClose} returnFocus={selection.opener} dirty={!result&&(editing?edits.some(changed):!!(title||amount||reason))}>
- {close=><form className="flex min-h-0 flex-col overflow-hidden" onSubmit={e=>{e.preventDefault();void request(!!review);}}><div className="min-h-0 space-y-4 overflow-y-auto pb-4">
+ return <Dialog title={result?(editing?'Draft edit results':'Adjustment results'):review?(editing?'Review draft edits':'Review draft adjustments'):(editing?'Edit selected drafts':'Add earning/deduction to all')} description={(editing?preparationMonth(selection.month):selection.month)+' · '+selection.rows.length+' selected drafts'} wide busy={busy} error={error} uncertain={uncertain} onReload={()=>request(true)} recoveryLabel="Retry same operation safely" recoveryDescription="A save may already have completed. Retry this exact operation to recover its durable result without adding duplicate items." onClose={onClose} returnFocus={selection.opener} dirty={!result&&(editing?edits.some(changed):!!(title||amount||reason))}>
+ {close=><form className="flex min-h-0 flex-col overflow-hidden" onInvalidCapture={editing?event=>{const details=event.target.closest('details');if(details)details.open=true;}:undefined} onSubmit={e=>{e.preventDefault();void request(!!review);}}><div className="min-h-0 space-y-4 overflow-y-auto pb-4">
  <p className="rounded-xl border bg-primary/5 p-3 text-sm">{editing?'Each employee has independent day values and named items. Unchanged rows are excluded.':'The same new item and amount will be added to every selected employee. Existing items remain unchanged.'} This does not approve payroll, record payment or revise permanent salary.</p>
  {!editing&&<section aria-label="Selected employees" className="space-y-2 rounded-xl border p-3 text-sm"><p className="font-medium">{selection.rows.length} selected employees</p><ul className="grid gap-2 sm:grid-cols-2">{selection.rows.map(row=><li key={row.record.id} className="break-words">{row.employee.fullName} · {row.employee.employeeCode}</li>)}</ul><p>Amount per employee: {pkr(amount)} · Total to {kind==='ADD_EARNING'?'add':'deduct'} across selection: {adjustmentTotal(selection.rows.map(()=>({amount})))}</p><p className="text-xs text-muted-foreground">Selection total before validation. The reviewed financial impact below excludes failed groups.</p></section>}
  {!review?(editing?<fieldset disabled={busy} className="space-y-4">{edits.filter(row=>!settled.includes(row.recordId)).map(row=><SelectedPayrollEditor key={row.recordId} row={row} record={bases[row.recordId]} values={fields(row)} changed={changed(row)} busy={busy} onEdit={(key,value)=>edit(row.recordId,key,value)} error={rowErrors[row.recordId]} onReload={()=>void reloadFailed(row.recordId)}/>)}</fieldset>:<fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2"><PayrollField label="Adjustment"><ThemedSelect className={inputClass} value={kind} onChange={e=>{setKind(e.target.value);setType(e.target.value==='ADD_EARNING'?'BONUS':'OTHER');}}><option value="ADD_EARNING">Add earning</option><option value="ADD_DEDUCTION">Add deduction</option></ThemedSelect></PayrollField><PayrollField label="Category"><ThemedSelect className={inputClass} value={type} onChange={e=>setType(e.target.value)}>{(kind==='ADD_EARNING'?earningTypes:deductionTypes).map(value=><option key={value} value={value}>{readable(value)}</option>)}</ThemedSelect></PayrollField><PayrollField label="Title"><FieldInput className={inputClass} required maxLength={120} value={title} onChange={e=>setTitle(e.target.value)}/></PayrollField><PayrollField label="Amount per employee (PKR)"><FieldInput className={inputClass} required inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)}/></PayrollField><div className="sm:col-span-2"><PayrollField label="Audit reason"><FieldInput className={inputClass} required maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)}/></PayrollField></div></fieldset>):<>
