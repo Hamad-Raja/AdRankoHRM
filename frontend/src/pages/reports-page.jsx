@@ -1,6 +1,7 @@
+import {ExportMenu} from '@/components/ui/export-menu';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router';
-import { ArrowLeft, ArrowRight, BarChart3, CalendarCheck, CalendarDays, CheckCircle2, Clock3, Download, Eye, FileText, Filter, History, RefreshCw, Timer, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BarChart3, CalendarCheck, CalendarDays, CheckCircle2, Clock3, Eye, FileText, Filter, History, RefreshCw, Timer, AlertTriangle } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -87,7 +88,7 @@ function Exports({ kind, query, data, dirty, reload, loading }) {
     } catch (error) { if (!controller.signal.aborted) setMessage(error.message); }
     finally { if (request.current === controller) { request.current = null; setBusy(''); } }
   }
-  return <div className="min-w-0"><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={loading || dirty || !!busy} onClick={reload}><RefreshCw aria-hidden="true" />Refresh</Button>{['csv', 'xlsx'].map(format => <Button key={format} variant="outline" disabled={!data || loading || dirty || !!busy} onClick={() => save(format)}><Download aria-hidden="true" />{busy === format ? 'Preparing...' : format.toUpperCase()}</Button>)}</div>{message && <p role="status" className="mt-2 break-words text-sm text-muted-foreground">{message}</p>}</div>;
+  return <div className="min-w-0"><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={loading || dirty || !!busy} onClick={reload}><RefreshCw aria-hidden="true" />Refresh</Button><ExportMenu disabled={!data || loading || dirty} busy={!!busy} busyLabel="Preparing..." onExport={save}/></div>{message && <p role="status" className="mt-2 break-words text-sm text-muted-foreground">{message}</p>}</div>;
 }
 function Feedback({ loading, error, empty, children }) {
   if (loading) return <p role="status" className="p-8 text-center text-sm text-muted-foreground">Loading report...</p>;
