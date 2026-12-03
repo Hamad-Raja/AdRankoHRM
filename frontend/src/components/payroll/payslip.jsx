@@ -1,3 +1,4 @@
+import SalarySlipPrint from './salary-slip-print';
 import PaymentDetails from './payment-details';
 import {pkr, readable, dateTime} from './payroll-format';
 import {PayrollStatus} from './payroll-fields';
@@ -6,7 +7,7 @@ import {CheckCircle2,Hourglass} from 'lucide-react';
 export default function Payslip({record,own,compact=false}) {
   const words=(record.employeeName||'').trim().split(/\s+/).filter(Boolean);
   const initials=[words[0],words.length>1?words.at(-1):null].filter(Boolean).map(word=>Array.from(word)[0]).join('').toLocaleUpperCase()||'?';
-  return <section aria-label="Payslip" className={`payroll-slip min-w-0 space-y-6 rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-8 ${compact?'payroll-slip-compact':''}`}>
+  return <><SalarySlipPrint record={record} own={own}/><section aria-label="Payslip" className={`payroll-slip min-w-0 space-y-6 rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-8 ${compact?'payroll-slip-compact':''}`}>
     {compact?<header className="payroll-identity">
       <span className="payroll-identity-avatar" aria-hidden="true">{initials}</span>
       <div className="payroll-identity-person"><h3>{record.employeeName}</h3><p className="payroll-employee-code">{record.employeeCode}</p><p className="payroll-organization">Department: {record.organization?.department||'Not recorded'} &middot; Designation: {record.organization?.designation||'Not recorded'}</p></div>
@@ -33,5 +34,5 @@ export default function Payslip({record,own,compact=false}) {
     <p className={compact?'payroll-print-only':'text-xs text-muted-foreground'}>{record.period.dateFrom} through {record.period.dateTo}. Payable and worked days were entered manually. Additional earnings and deductions apply to this period.</p>
     <details className="payroll-calculation text-sm"><summary className="cursor-pointer rounded text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring">{compact?'Calculation details':'Calculation and approval details'}</summary><div className="mt-3 space-y-2">{compact&&<><p>{record.period.dateFrom} through {record.period.dateTo}. Payable and worked days were entered manually. Additional earnings and deductions apply to this period.</p>{record.organization&&<p>Organization at period end: {record.organization.asOf}</p>}</>}<p>Gross Pay: {pkr(record.grossPay)}</p><p>Unearned Basic: {pkr(record.unearnedBasic)} (reference only; not deducted again).</p><p>Prorated basic is rounded once to the nearest paisa. Adjustments are not prorated.</p><p>HR approved: {record.hrApprovedAt?dateTime(record.hrApprovedAt):'Pending'}</p><p>Admin approved: {record.adminApprovedAt?dateTime(record.adminApprovedAt):'Pending'}</p></div></details>
     {record.payment&&<div className="border-t border-border pt-4"><PaymentDetails record={record} own={own}/><p className="mt-4 text-xs text-muted-foreground">Records an external payment. AdRankoHRM does not transfer funds.</p></div>}
-  </section>;
+  </section></>;
 }

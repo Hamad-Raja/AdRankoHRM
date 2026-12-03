@@ -16,7 +16,7 @@ export default function PaymentDetails({record,own=false}) {
     <dl className="grid min-w-0 gap-4 sm:grid-cols-2">
       <div><dt className="text-muted-foreground">Payment method</dt><dd className="mt-1 font-medium">{payment.method?readable(payment.method):missing}</dd></div>
       <div><dt className="text-muted-foreground">Payment date</dt><dd className="mt-1 font-medium">{payment.paidOn?calendarDate(payment.paidOn):missing}</dd></div>
-      {!own&&<div className="min-w-0 sm:col-span-2"><dt className="text-muted-foreground">Payment reference</dt><dd className="mt-1 select-text whitespace-pre-wrap [overflow-wrap:anywhere]">{payment.reference||missing}</dd></div>}
+      {!own&&<div className="min-w-0 sm:col-span-2"><dt className="text-muted-foreground">Transaction ID</dt><dd className="mt-1 select-text whitespace-pre-wrap [overflow-wrap:anywhere]">{payment.reference||missing}</dd></div>}
       {!own&&payment.note&&<div className="min-w-0 sm:col-span-2"><dt className="text-muted-foreground">Payment note</dt><dd className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{payment.note}</dd></div>}
       {confirmation?.metadata?.reason&&<div className="min-w-0 sm:col-span-2"><dt className="text-muted-foreground">Payment confirmation note</dt><dd className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{confirmation.metadata.reason}</dd></div>}
       {confirmation?.actor&&<div className="min-w-0"><dt className="text-muted-foreground">Recorded by</dt><dd className="mt-1 [overflow-wrap:anywhere]">{confirmation.actor}</dd></div>}

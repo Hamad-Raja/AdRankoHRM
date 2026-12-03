@@ -20,11 +20,11 @@ export default function PayrollWorkflow({record,user,busy,uncertain,error,onRelo
   const editable=hr&&record.status==='DRAFT',reviewable=admin&&record.status==='HR_APPROVED';
   const payable=adminActions.canPay;
   const returning=decision==='return',finalizing=decision==='approve';
-  const referenceGuidance=method==='BANK_TRANSFER'?'Bank transaction/reference number':method==='CASH'?'Receipt/voucher number, if available':'Payment reference';
+  const referenceGuidance=method==='BANK_TRANSFER'?'Bank transaction ID':method==='CASH'?'Receipt/voucher number, if available':'Transaction ID';
   const decisionBlocked=admin&&(finalizing&&!adminActions.canApprove||returning&&!adminActions.canReturn||decision==='pay'&&!adminActions.canPay);
   function open(action){setReason('');setDecision(action);}
   async function action(name){
-    if(decisionBlocked||name==='pay'&&method==='BANK_TRANSFER'&&!destination?.confirmed)return;
+    if(decisionBlocked||name==='pay'&&method==='BANK_TRANSFER'&&!destination)return;
     const body={expectedVersion:record.version,reason};
     if(name==='pay')Object.assign(body,{method,paidOn,...(reference?{reference}:{}),...(note?{note}:{}),...(method==='BANK_TRANSFER'?{destination}:{})});
     const saved=await onSave('/'+record.id+'/'+name,body);if(saved){setDecision(null);setReason('');setPaidOn('');setReference('');setNote('');}
@@ -50,11 +50,11 @@ export default function PayrollWorkflow({record,user,busy,uncertain,error,onRelo
           <PayrollField label="Payment method"><ThemedSelect className={inputClass} value={method} onChange={event=>{setMethod(event.target.value);setDestination(null);}}>{['CASH','BANK_TRANSFER','OTHER'].map(value=><option key={value} value={value}>{readable(value)}</option>)}</ThemedSelect></PayrollField>
           <PayrollField label="Payment date"><FieldInput className={inputClass} required type="date" value={paidOn} onChange={event=>setPaidOn(event.target.value)}/></PayrollField>
           {method==='BANK_TRANSFER'&&<BankPaymentDestination key={record.id+':'+refreshKey} employeeId={record.employeeId} disabled={busy||uncertain} onChange={setDestination}/>}
-          <PayrollField label="Payment reference" hint={method==='OTHER'?'A reference is required for this payment method.':referenceGuidance}><FieldInput className={inputClass} placeholder={referenceGuidance} required={method!=='CASH'} maxLength={120} value={reference} onChange={event=>setReference(event.target.value)}/></PayrollField>
+          <PayrollField label="Transaction ID" hint={method==='OTHER'?'A Transaction ID is required for this payment method.':referenceGuidance}><FieldInput className={inputClass} placeholder={referenceGuidance} required={method!=='CASH'} maxLength={120} value={reference} onChange={event=>setReference(event.target.value)}/></PayrollField>
           <PayrollField label="Payment note (Optional)"><FieldInput className={inputClass} maxLength={1000} value={note} onChange={event=>setNote(event.target.value)}/></PayrollField>
           <PayrollField label="Payment confirmation note" hint="Explain the payment you are recording."><FieldInput className={inputClass} required maxLength={1000} placeholder="e.g. November salary paid in full by bank transfer." value={reason} onChange={event=>setReason(event.target.value)}/></PayrollField>
         </fieldset>:<PayrollField label={returning?'Reason for Sending Back':'Approval Note (Optional)'} >{returning?<FieldTextarea className={`${inputClass} h-auto min-h-28 py-3`} required maxLength={1000} value={reason} placeholder="Explain what HR needs to correct..." onChange={event=>setReason(event.target.value)}/>:<FieldInput className={inputClass} maxLength={1000} value={reason} placeholder="Add a note if necessary..." onChange={event=>setReason(event.target.value)}/>}</PayrollField>}</div>
-        <footer className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-border bg-card pt-4"><Button type="button" variant="outline" disabled={busy} onClick={close}>Cancel</Button><Button type="submit" disabled={busy||uncertain||decisionBlocked||(decision==='pay'&&method==='BANK_TRANSFER'&&!destination?.confirmed)||((returning||decision==='pay')&&!reason.trim())}>{busy?'Saving…':decision==='pay'?'Record Full Payment':returning?'Confirm Send Back':finalizing?'Confirm Final Approval':record.needsCorrection?'Confirm Resubmission':'Confirm HR Approval'}</Button></footer>
+        <footer className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-border bg-card pt-4"><Button type="button" variant="outline" disabled={busy} onClick={close}>Cancel</Button><Button type="submit" disabled={busy||uncertain||decisionBlocked||(decision==='pay'&&method==='BANK_TRANSFER'&&!destination)||((returning||decision==='pay')&&!reason.trim())}>{busy?'Saving…':decision==='pay'?'Record Full Payment':returning?'Confirm Send Back':finalizing?'Confirm Final Approval':record.needsCorrection?'Confirm Resubmission':'Confirm HR Approval'}</Button></footer>
       </form>}
     </PayrollDialog>}
   </>;
