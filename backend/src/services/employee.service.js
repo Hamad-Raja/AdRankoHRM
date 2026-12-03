@@ -368,6 +368,7 @@ async function createEmployee({
           const startingSalary=data.startingSalary?await require('./payroll.service').saveSalaryInTransaction(tx,actorUserId,employee.id,{
             ...data.startingSalary,expectedPreviousId:null,reason:'Starting monthly basic salary set when creating the employee.'
           }):null;
+          if(data.paymentProfile)await require('./payment-profile.service').saveInTransaction(tx,actorUserId,employee.id,{expectedVersion:null,details:data.paymentProfile});
           await tx.auditLog.create({
             data: {
               actorUserId,

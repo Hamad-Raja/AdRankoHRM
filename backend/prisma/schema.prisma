@@ -31,6 +31,7 @@ enum EmploymentStatus {
 }
 
 model User {
+  paymentProfileUpdates EmployeePaymentProfile[] @relation("PaymentProfileActor")
   leaveRequests LeaveRequest[] @relation("LeaveRequester")
   leaveReviews LeaveRequest[] @relation("LeaveReviewer")
   leaveCancellations LeaveRequest[] @relation("LeaveCanceller")
@@ -139,6 +140,7 @@ model AuditLog {
 }
 
 model Employee {
+  paymentProfile EmployeePaymentProfile?
   leaveRequests LeaveRequest[]
   id                           String   @id @default(uuid()) @db.Uuid
   employeeCode                 String   @unique @db.VarChar(30)
@@ -708,6 +710,7 @@ model PayrollPayment {
 
   @@index([actorUserId, recordedAt], map: "payroll_payment_actor_idx")
   @@map("payroll_payments")
+  destination Json?
 }
 
 enum AnnouncementPriority {
@@ -881,4 +884,22 @@ model LeaveHistory {
   actor User @relation(fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   @@unique([requestId, version], map: "leave_history_version_key")
   @@map("leave_history")
+}
+
+model EmployeePaymentProfile {
+  employeeId String @id @db.Uuid
+  preferredMethod String @db.VarChar(20)
+  bankName String? @db.VarChar(120)
+  accountTitle String? @db.VarChar(160)
+  accountNumber String? @db.VarChar(64)
+  iban String? @db.VarChar(34)
+  belongsTo String? @db.VarChar(16)
+  relationshipDescription String? @db.VarChar(160)
+  note String? @db.VarChar(1000)
+  version Int @default(1)
+  changedByUserId String @db.Uuid
+  updatedAt DateTime @default(now()) @db.Timestamptz(3)
+  employee Employee @relation(fields:[employeeId],references:[id],onDelete:Restrict,onUpdate:Restrict)
+  changedBy User @relation("PaymentProfileActor",fields:[changedByUserId],references:[id],onDelete:Restrict,onUpdate:Restrict)
+  @@map("employee_payment_profiles")
 }

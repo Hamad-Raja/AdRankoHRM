@@ -133,6 +133,7 @@ const createEmployeeSchema = z.strictObject({
 
   employment: employmentSchema,
   organization: z.strictObject(require('./organization.validation').organizationFields).optional(),
+  paymentProfile: require('./payment-profile.validation').profile.optional(),
   startingSalary: require('./payroll-api.validation').salary.pick({monthlyBasic:true,effectiveMonth:true}).optional(),
 
   // Optional for existing profile-only API clients.

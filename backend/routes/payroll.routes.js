@@ -10,6 +10,11 @@ router.get('/payslips',run(req=>service.list(req.auth.user.id,parse(schema.list,
 router.get('/payslips/annual-summary',run(req=>service.annualSummary(req.auth.user.id,parse(schema.annual,req.query),true)));
 router.get('/payslips/:id',run(req=>service.detail(req.auth.user.id,parse(schema.id,req.params.id),true)));
 router.use(authorize('ADMIN','HR'));
+const paymentProfiles=require('../src/services/payment-profile.service');
+router.get('/payment-profiles/:employeeId',run(req=>paymentProfiles.read(req.auth.user.id,parse(schema.id,req.params.employeeId))));
+router.get('/payment-profiles/:employeeId/reveal',run(req=>paymentProfiles.read(req.auth.user.id,parse(schema.id,req.params.employeeId),true)));
+router.put('/payment-profiles/:employeeId',csrfProtection,run(req=>paymentProfiles.save(req.auth.user.id,parse(schema.id,req.params.employeeId),parse(require('../src/validation/payment-profile.validation').save,req.body))));
+
 router.get('/attendance-summary',run(req=>require('../src/services/reports.service').getPayrollAttendanceSummary(req.auth.user.id,parse(schema.attendanceSummary,req.query))));
 router.get('/annual-summary',run(req=>service.annualSummary(req.auth.user.id,parse(schema.annual,req.query))));
 router.get('/salaries/:employeeId',run(req=>service.salaryHistory(req.auth.user.id,parse(schema.id,req.params.employeeId))));

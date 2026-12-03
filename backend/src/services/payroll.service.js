@@ -11,7 +11,7 @@ async function transaction(work){
  try{return await prisma.$transaction(work,{isolationLevel:'Serializable',timeout:15000});}
  catch(e){
   if(e instanceof PayrollInputError)throw new ApiError(400,e.message,e.code,{field:e.field});
-  if(['40001','40P01'].includes(e.cause?.originalCode)||e.cause?.kind==='TransactionWriteConflict'||['P2002','P2004','P2025','P2034'].includes(e.code)||e.meta?.code==='23514'||JSON.stringify(e.meta||{}).includes('23514'))fail(409,'Payroll changed or conflicts with its workflow. Reload before trying again.','PAYROLL_CONFLICT');
+  if(['40001','40P01'].includes(e.cause?.originalCode)||e.cause?.kind==='TransactionWriteConflict'||['P2002','P2004','P2025','P2034'].includes(e.code)||e.meta?.code==='23514'||['23514','23505','40001','40P01'].some(code=>JSON.stringify(e.meta||{}).includes(code)))fail(409,'Payroll changed or conflicts with its workflow. Reload before trying again.','PAYROLL_CONFLICT');
   throw e;
  }
 }
@@ -188,6 +188,7 @@ async function detail(userId,id,own=false){return transaction(async tx=>{
  if(own){const emp=await ownEmployee(tx,user);if(!record||record.employeeId!==emp.id||!['APPROVED','PAID'].includes(record.status))fail(404,'Payslip not found.','NOT_FOUND');}
  if(!record)fail(404,'Payroll not found.','NOT_FOUND');
  const result=view(record,own);
+ if(!own&&result.payment)result.payment.destination=require('./payment-profile.service').maskedDestination(record.payment.destination);
  result.organization=await organizationAt(tx,record.employeeId,new Date(result.period.dateTo+'T00:00:00Z'));
  if(!own){const events=await tx.auditLog.findMany({where:{targetType:'Payroll',targetId:id},orderBy:[{createdAt:'asc'},{id:'asc'}],include:{actor:{select:{displayName:true}}}});result.history=events.map(e=>({action:e.action,at:e.createdAt.toISOString(),actor:e.actor?.displayName||'Authorized account',metadata:e.metadata}));const returned=record.status==='DRAFT'?events.findLast(e=>e.action==='PAYROLL_RETURN'):null;result.needsCorrection=Boolean(returned);result.correctionReason=returned?.metadata?.reason||null;}
  return result;
@@ -214,7 +215,10 @@ async function mutate(userId,id,input,action){return transaction(async tx=>{
  }else if(action==='pay'){
   if(record.status!=='APPROVED')fail(409,'Record one full payment for finally approved payroll only.','INVALID_TRANSITION');
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Karachi',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);if(input.paidOn>today)fail(400,'Payment date cannot be in the future.');
-  await tx.payrollPayment.create({data:{payrollRecordId:id,amount:record.netPay,currency:'PKR',method:input.method,paidOn:new Date(input.paidOn+'T00:00:00Z'),reference:input.reference||null,note:input.note||null,actorUserId:user.id,recordedAt:now}});Object.assign(data,{status:'PAID',paidByUserId:user.id,paidAt:now});
+  const destination=input.method==='BANK_TRANSFER'?await require('./payment-profile.service').resolveDestination(tx,record.employeeId,input.destination):null;
+  // Existing constraints/immutable trigger still validate this parameterized insert.
+  const paymentId=require('node:crypto').randomUUID();
+  await tx.$executeRaw`INSERT INTO payroll_payments (id,"payrollRecordId",amount,currency,method,"paidOn",reference,note,"actorUserId","recordedAt",destination) VALUES (${paymentId}::uuid,${id}::uuid,${record.netPay.toFixed(2)}::numeric,'PKR',${input.method}::"PayrollPaymentMethod",${new Date(input.paidOn+'T00:00:00Z')},${input.reference||null},${input.note||null},${user.id}::uuid,${now},${destination?JSON.stringify(destination):null}::jsonb)`;Object.assign(data,{status:'PAID',paidByUserId:user.id,paidAt:now});
  }else fail(400,'Unknown payroll action.');
  record=await tx.payrollRecord.update({where:{id,version:input.expectedVersion},data,include:{payment:true}});
  const resubmitted=action==='hr-approve'&&Boolean(await tx.auditLog.findFirst({where:{targetType:'Payroll',targetId:id,action:'PAYROLL_RETURN',success:true},select:{id:true}}));
