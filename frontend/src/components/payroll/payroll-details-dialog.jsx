@@ -21,7 +21,7 @@ export default function PayrollDetailsDialog({detail,own,user,busy,uncertain,err
       </section>
       <footer className="payroll-details-footer flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
         <div className="payroll-details-utility">
-        {record&&['APPROVED','PAID'].includes(record.status)&&<Button variant="outline" onClick={()=>window.print()}><Printer aria-hidden="true"/>Print / Save as PDF</Button>}
+        {record&&['APPROVED','PAID'].includes(record.status)&&<Button variant="outline" title="For a clean slip, turn off Headers and footers in print settings." aria-description="For a clean slip, turn off Headers and footers in print settings." onClick={()=>window.print()}><Printer aria-hidden="true"/>Print / Save as PDF</Button>}
         <Button variant="outline" disabled={busy} onClick={close}>Close details</Button>
         </div>
         <div ref={setActionsTarget} className="payroll-details-action-slot"/>
