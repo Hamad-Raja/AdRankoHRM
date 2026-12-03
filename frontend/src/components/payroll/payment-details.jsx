@@ -1,3 +1,4 @@
+import PaidTo from './paid-to';
 import {CheckCircle2} from 'lucide-react';
 import {calendarDate,dateTime,pkr,readable} from './payroll-format';
 
@@ -21,5 +22,6 @@ export default function PaymentDetails({record,own=false}) {
       {confirmation?.actor&&<div className="min-w-0"><dt className="text-muted-foreground">Recorded by</dt><dd className="mt-1 [overflow-wrap:anywhere]">{confirmation.actor}</dd></div>}
       {payment.recordedAt&&<div><dt className="text-muted-foreground">Recorded at (Asia/Karachi)</dt><dd className="mt-1">{dateTime(payment.recordedAt)}</dd></div>}
     </dl>
+    {!own&&<PaidTo payment={payment}/>}
   </section>;
 }

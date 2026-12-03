@@ -1,3 +1,5 @@
+import PaymentProfileFields from '@/components/payroll/payment-profile-fields';
+import {emptyPaymentProfile,paymentTouched,paymentProfileErrors,paymentProfilePayload} from '@/components/payroll/payment-profile-form';
 import CnicCopyFields from './cnic-copy-fields';
 import {FieldInput} from '@/components/ui/field-input';
 import {ThemedSelect} from '@/components/ui/themed-select';
@@ -20,8 +22,9 @@ function validMoney(value){if(!/^(0|[1-9]\d{0,11})(?:\.\d{1,2})?$/.test(value))r
 function passwordValue(){const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%',limit=Math.floor(256/alphabet.length)*alphabet.length;let result='';while(result.length<20)for(const byte of crypto.getRandomValues(new Uint8Array(32)))if(byte<limit&&result.length<20)result+=alphabet[byte%alphabet.length];return result;}
 
 export default function EmployeeCreationForm({busy,blocked,onSave,onClose,onDirtyChange}){
-  const {user}=useAuth(),form=useRef(null),lock=useRef(false),scrollBody=useRef(null);
+  const {user}=useAuth(),form=useRef(null),lock=useRef(false),scrollBody=useRef(null),paymentSection=useRef(null);
   const [values,setValues]=useState(initial),[step,setStep]=useState(1),[salaryMonthEdited,setSalaryMonthEdited]=useState(false),[showPassword,setShowPassword]=useState(false),[errors,setErrors]=useState({});
+  const [paymentDetails,setPaymentDetails]=useState(emptyPaymentProfile),[paymentErrors,setPaymentErrors]=useState({});
   const [cnicFiles,setCnicFiles]=useState({front:null,back:null});
   const [metadata,setMetadata]=useState(null),[loadError,setLoadError]=useState(''),[revision,setRevision]=useState(0);
   useEffect(()=>{const c=new AbortController();organization({signal:c.signal}).then(data=>{if(!c.signal.aborted){setMetadata(data);setLoadError('');}}).catch(error=>{if(!c.signal.aborted)setLoadError(error.message);});return()=>c.abort();},[revision]);
@@ -31,7 +34,7 @@ export default function EmployeeCreationForm({busy,blocked,onSave,onClose,onDirt
   const choices=(kind,predicate=()=>true)=>[['',`Select ${kind==='DESIGNATION'?'designation':kind.toLowerCase()}`],...units.filter(unit=>unit.kind===kind&&active(unit)&&predicate(unit)).map(unit=>[unit.id,unit.name])];
   const managers=[['','No reporting manager'],...(metadata?.eligibleManagers||[]).map(manager=>[manager.id,[manager.employee?.fullName||manager.displayName,manager.employee?.employeeCode,manager.employee?.assignments[0]?.designation?.name].filter(Boolean).join(' — ')])];
   function suggestedManager(teamId,date){return metadata?.managers?.find(item=>item.teamId===teamId&&item.effectiveFrom.slice(0,10)<=date&&(!item.effectiveTo||item.effectiveTo.slice(0,10)>=date))?.managerUserId||'';}
-  function update(next){setValues(next);onDirtyChange(JSON.stringify(next)!==JSON.stringify(initial)||Object.values(cnicFiles).some(Boolean));}
+  function update(next){setValues(next);onDirtyChange(JSON.stringify(next)!==JSON.stringify(initial)||Object.values(cnicFiles).some(Boolean)||paymentTouched(paymentDetails));}
   function change(event){const {name,value,type,checked}=event.target,next={...values,[name]:type==='checkbox'?checked:value};
     if(name==='departmentId'||name==='campaignId')Object.assign(next,retainEligibleTeam(next,units,active));
 
@@ -45,8 +48,9 @@ export default function EmployeeCreationForm({busy,blocked,onSave,onClose,onDirt
   async function save(withSalary){
     if(disabled||lock.current||!metadata)return;
     if(withSalary&&!validMoney(values.monthlyBasic)){setErrors({monthlyBasic:'Enter positive PKR with at most two decimals (maximum 999,999,999,999.99).'});return;}
+    const paymentInvalid=paymentTouched(paymentDetails)?paymentProfileErrors(paymentDetails):{};setPaymentErrors(paymentInvalid);if(Object.keys(paymentInvalid).length){go(2);if(paymentSection.current)paymentSection.current.open=true;requestAnimationFrame(()=>paymentSection.current?.scrollIntoView({block:'nearest'}));return;}
     const profile=Object.fromEntries(profileFields.map(key=>[key,values[key].trim()||null]));
-    const data={...profile,...(!values.autoCode?{employeeCode:values.employeeCode.trim().toUpperCase()}:{}),employment:{startDate:values.startDate,status:values.status,employmentType:values.employmentType||null,probationEndDate:values.probationEndDate||null,confirmedOn:values.status==='PROBATION'?null:values.confirmedOn||null,reason:'Initial employment created through Add Employee.'},organization:{departmentId:values.departmentId,campaignId:values.campaignId||null,teamId:values.teamId||null,designationId:values.designationId,reportingManagerId:values.reportingManagerId||null},portalLogin:{email:values.loginEmail.trim().toLowerCase(),password:values.password,role:values.loginRole},...(withSalary?{startingSalary:{monthlyBasic:values.monthlyBasic,effectiveMonth}}:{})};
+    const data={...profile,...(paymentTouched(paymentDetails)?{paymentProfile:paymentProfilePayload(paymentDetails)}:{}),...(!values.autoCode?{employeeCode:values.employeeCode.trim().toUpperCase()}:{}),employment:{startDate:values.startDate,status:values.status,employmentType:values.employmentType||null,probationEndDate:values.probationEndDate||null,confirmedOn:values.status==='PROBATION'?null:values.confirmedOn||null,reason:'Initial employment created through Add Employee.'},organization:{departmentId:values.departmentId,campaignId:values.campaignId||null,teamId:values.teamId||null,designationId:values.designationId,reportingManagerId:values.reportingManagerId||null},portalLogin:{email:values.loginEmail.trim().toLowerCase(),password:values.password,role:values.loginRole},...(withSalary?{startingSalary:{monthlyBasic:values.monthlyBasic,effectiveMonth}}:{})};
     lock.current=true;try{const result=await onSave(data,cnicFiles);if(result?.issues){const mapped={};for(const issue of result.issues){const name=Object.keys(paths).find(key=>paths[key]===issue.field)||issue.field.replace(/^organization\./,'');mapped[name]=issue.message;}setErrors(mapped);if(result.issues.some(issue=>!issue.field.startsWith('startingSalary')))go(1);}}finally{lock.current=false;}
   }
   const field=(name,label,extra={})=><PayrollField label={label} error={errors[name]}><FieldInput className={inputClass} name={name} value={name==='salaryMonth'?effectiveMonth:values[name]} onChange={change} {...extra}/></PayrollField>;
@@ -80,6 +84,7 @@ export default function EmployeeCreationForm({busy,blocked,onSave,onClose,onDirt
           <p className="text-sm leading-relaxed text-muted-foreground">Set the employee’s starting monthly basic salary. Bonuses, allowances, and deductions can be entered when preparing monthly payroll.</p>
           <div className="rounded-xl border border-border bg-background/40 p-4 text-sm"><p className="break-words font-semibold">{values.fullName}</p><p className="mt-1 text-muted-foreground">{values.autoCode?'Employee code assigned on save':values.employeeCode}</p></div>
           <div className="grid min-w-0 gap-4 sm:grid-cols-2">{field('monthlyBasic','Monthly Basic Salary (PKR)',{inputMode:'decimal',required:step===2,maxLength:15,placeholder:'45000.00'})}{field('salaryMonth','Effective From — Month',{type:'month',required:step===2,min:'0001-01',max:'9999-12'})}</div>
+          <details ref={paymentSection} className="rounded-xl border border-border p-4"><summary className="cursor-pointer rounded text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">Salary payment details (Optional)</summary><div className="mt-4"><PaymentProfileFields value={paymentDetails} errors={paymentErrors} disabled={disabled||step!==2} onChange={next=>{setPaymentDetails(next);setPaymentErrors({});onDirtyChange(true);}}/></div></details>
         </div>
       </fieldset>
     </div>

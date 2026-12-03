@@ -1,3 +1,4 @@
+import PaymentProfileCard from './payment-profile-card';
 import {History, UserRound} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {pkr} from './payroll-format';
@@ -29,5 +30,6 @@ export default function EmployeeSalaryCard({employee,resource,currentSalary,payr
           {hasHistory?<div role="region" aria-label="Salary history records" tabIndex={0} className="overflow-x-auto border-t border-border focus-visible:outline-2 focus-visible:outline-ring"><table className="w-full min-w-[36rem] text-left text-sm"><caption className="sr-only">Salary revisions, effective months and reasons</caption><thead className="border-b border-border bg-muted/30 text-muted-foreground font-semibold"><tr>{['Effective Month','Monthly Basic','Change','Reason'].map(label=><th key={label} scope="col" className="whitespace-nowrap px-4 py-3 text-sm font-semibold">{label}</th>)}</tr></thead><tbody className="divide-y divide-border">{versions.map(version=><tr key={version.id} className="even:bg-muted/20"><td className="px-4 py-3"><p>{version.effectiveMonth}</p><p className="text-xs text-muted-foreground">Change {version.revision}</p></td><td className="whitespace-nowrap px-4 py-3 font-medium tabular-nums">{pkr(version.monthlyBasic)}</td><td className="whitespace-nowrap px-4 py-3 tabular-nums">{version.changeAmount?pkr(version.changeAmount):'—'}</td><td className="min-w-36 break-words px-4 py-3 text-muted-foreground">{version.reason}</td></tr>)}</tbody></table></div>:<p className="border-t border-border p-4 text-sm text-muted-foreground">No salary history yet.</p>}
         </details>
       </div>}
+    {employee&&<PaymentProfileCard key={employee.id} employeeId={employee.id}/>}
   </section>;
 }
