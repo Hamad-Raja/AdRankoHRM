@@ -1,4 +1,4 @@
-import {UsersRound,FileText,Clock3,Wallet,CheckCircle2} from 'lucide-react';
+import {UsersRound,FileText,Clock3,Wallet,CheckCircle2,ReceiptText,CreditCard,ShieldCheck} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {payrollQuery,payrollRequest} from '@/services/payroll.service';
 import {usePayrollResource} from './use-payroll-resource';
@@ -30,8 +30,8 @@ export function useAdminPayrollActions(record,user,refreshKey=0) {
 export function AdminPayrollAction({record,user,busy,uncertain,refreshKey,onOpen}) {
   const action=useAdminPayrollActions(record,user,refreshKey);
   return <div className="min-w-44 space-y-2">
-    <Button variant="outline" size="sm" disabled={busy} aria-label={`${action.label} payroll ${record.month} for ${record.employeeName}`}
-      onClick={()=>onOpen(record,action.canPay&&!uncertain?'pay':null)}>{action.label}</Button>
+    <Button variant={action.canPay||action.canApprove?'default':record.status==='PAID'?'outline':'ghost'} className={record.status==='PAID'?'border-primary/25 bg-primary/5 text-primary hover:bg-primary/10':undefined} size="sm" disabled={busy} aria-label={`${action.label} payroll ${record.month} for ${record.employeeName}`}
+      onClick={()=>onOpen(record,action.canPay&&!uncertain?'pay':null)}>{action.canPay?<CreditCard aria-hidden="true"/>:action.canApprove?<ShieldCheck aria-hidden="true"/>:record.status==='PAID'?<ReceiptText aria-hidden="true"/>:<FileText aria-hidden="true"/>}{action.label}</Button>
     {action.blockers.length>0&&<p className="max-w-64 text-xs text-muted-foreground">{action.blockers.join(' ')}</p>}
     {action.salary.error&&<Button variant="outline" size="sm" disabled={busy} onClick={()=>void action.salary.reload().catch(()=>{})}>Retry salary check</Button>}
   </div>;
@@ -41,13 +41,13 @@ export function MonthlyPayrollPaymentAction({record,user,busy,uncertain,onOpen})
   const action=useAdminPayrollActions(record,user);
   const canView=['ADMIN','HR'].includes(user.role)&&record.status==='PAID'&&Boolean(record.payment);
   if(!action.canPay&&!canView)return null;
-  return <Button variant="outline" size="sm" disabled={busy||(action.canPay&&uncertain)}
-    onClick={()=>onOpen(record,action.canPay?'pay':'payment')} aria-label={action.canPay?'Record payment':`View payment for ${record.employeeName} ${record.month}`}>{action.canPay?'Record payment':'View payment'}</Button>;
+  return <Button variant={action.canPay?'default':'outline'} className={canView?'border-primary/25 bg-primary/5 text-primary hover:bg-primary/10':undefined} size="sm" disabled={busy||(action.canPay&&uncertain)}
+    onClick={()=>onOpen(record,action.canPay?'pay':'payment')} aria-label={action.canPay?'Record payment':`View payment for ${record.employeeName} ${record.month}`}>{action.canPay?<CreditCard aria-hidden="true"/>:<ReceiptText aria-hidden="true"/>}{action.canPay?'Record payment':'View payment'}</Button>;
 }
 
 function PayrollCountCard({label,count,loading,error,onRetry,Icon}) {
  const valid=Number.isSafeInteger(count)&&count>=0;
- return <div aria-label={label} className="flex min-w-0 items-start gap-3 rounded-xl border border-border bg-card p-4"><Icon aria-hidden="true" className="mt-1 size-6 shrink-0 text-muted-foreground"/><div className="min-w-0"><p className="break-words text-xl font-semibold tabular-nums" aria-live="polite">{loading?'Loading...':error||!valid?'Unavailable':count}</p><p className="mt-1 text-sm text-muted-foreground">{label}</p>{(error||!loading&&!valid)&&<Button type="button" variant="outline" size="sm" className="h-auto min-h-9 max-w-full whitespace-normal" onClick={onRetry}>Retry {label.toLowerCase()}</Button>}</div></div>;
+ return <div aria-label={label} className="flex min-w-0 items-start gap-3 rounded-xl border border-border bg-card p-4"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Icon aria-hidden="true" className="size-5"/></span><div className="min-w-0"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 break-words text-xl font-semibold tabular-nums" aria-live="polite">{loading?'Loading...':error||!valid?'Unavailable':count}</p>{(error||!loading&&!valid)&&<Button type="button" variant="outline" size="sm" className="h-auto min-h-9 max-w-full whitespace-normal" onClick={onRetry}>Retry {label.toLowerCase()}</Button>}</div></div>;
 }
 function PayrollCountScope({month}){return <p className="text-xs text-muted-foreground">{month?preparationMonth(month):'All payroll months'} · All statuses · Matches employee search</p>;}
 export function MonthlyPayrollSummary({resource,month}) {

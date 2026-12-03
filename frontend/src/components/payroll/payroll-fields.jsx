@@ -1,5 +1,6 @@
 import {cloneElement, useId, useState} from 'react';
 import {pkr,readable} from './payroll-format';
+import {CheckCircle2,ShieldCheck,Clock3,FilePenLine,Undo2,FileMinus2,AlertCircle} from 'lucide-react';
 
 export function PayrollFinancialComparison({before,after}) {
   if(!before||!after)return null;
@@ -22,6 +23,11 @@ export function PayrollField({label, children, hint, error}) {
     {message && <p id={id+'-error'} className="text-sm text-destructive">{message}</p>}
   </div>;
 }
-export function PayrollStatus({status,needsCorrection=false}) {
+export function PayrollStatus({status,needsCorrection=false,workspace=false}) {
+  if(workspace){
+    const [Icon,color]=status==='PAID'?[CheckCircle2,'border-primary/20 bg-primary/10 text-primary']:status==='APPROVED'?[ShieldCheck,'border-chart-3/20 bg-chart-3/10 text-chart-3']:status==='HR_APPROVED'?[Clock3,'border-warning-foreground/20 bg-warning text-warning-foreground']:status==='SALARY_REQUIRED'||status==='DRAFT'&&needsCorrection?[status==='SALARY_REQUIRED'?AlertCircle:Undo2,'border-warning-foreground/20 bg-warning text-warning-foreground']:[status==='DRAFT'?FilePenLine:FileMinus2,'border-border bg-muted text-muted-foreground'];
+    const label=status==='NOT_PREPARED'?'Not prepared':status==='SALARY_REQUIRED'?'Salary setup required':status==='DRAFT'&&needsCorrection?'Needs Correction':status==='HR_APPROVED'?'Pending Admin Approval':readable(status);
+    return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium ${color}`}><Icon aria-hidden="true" className="size-3.5 shrink-0"/>{label}</span>;
+  }
   return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${status==='PAID'||status==='APPROVED'?'bg-primary/10 text-primary':'bg-muted text-muted-foreground'}`}>{status==='DRAFT'&&needsCorrection?'Needs Correction':status==='HR_APPROVED'?'Pending Admin Approval':readable(status)}</span>;
 }
