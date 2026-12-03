@@ -458,7 +458,7 @@ export default function HrDashboard() {
           </p>
         </div>
         <DashboardHeadset />
-        <Button
+        <Button intent="refresh"
           variant="outline"
           size="icon"
           aria-label="Refresh dashboard"
@@ -522,7 +522,7 @@ export default function HrDashboard() {
       {leave.error && (
         <div role="alert" className="hr-inline-error">
           <p>Approved leave unavailable: {leave.error.message}</p>
-          <Button variant="outline" size="sm" onClick={leave.retry}>
+          <Button intent="refresh" variant="outline" size="sm" onClick={leave.retry}>
             Retry approved leave
           </Button>
         </div>
@@ -530,7 +530,7 @@ export default function HrDashboard() {
       {employees.error && (
         <div role="alert" className="hr-inline-error">
           <p>Employee totals unavailable: {employees.error.message}</p>
-          <Button variant="outline" size="sm" onClick={employees.retry}>
+          <Button intent="refresh" variant="outline" size="sm" onClick={employees.retry}>
             Retry employee totals
           </Button>
         </div>

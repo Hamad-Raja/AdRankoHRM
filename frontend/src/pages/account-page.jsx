@@ -1,3 +1,4 @@
+import {Button} from '@/components/ui/button';
 import {FieldInput} from '@/components/ui/field-input';
 import { useState } from "react";
 import { KeyRound, LoaderCircle, ShieldCheck, UserRound } from "lucide-react";
@@ -142,7 +143,7 @@ function PasswordChangeForm({ canCancel, onCancel }) {
         </p>
 
         <div className="flex flex-wrap gap-3">
-          <button
+          <Button intent="save"
             type="submit"
             className={`${BUTTON_CLASSES} bg-primary text-primary-foreground hover:bg-primary/90`}
           >
@@ -154,16 +155,16 @@ function PasswordChangeForm({ canCancel, onCancel }) {
             )}
 
             {pendingAction === "password" ? "Updating..." : "Update password"}
-          </button>
+          </Button>
 
           {canCancel && (
-            <button
+            <Button intent="cancel"
               type="button"
               onClick={onCancel}
               className={`${BUTTON_CLASSES} border border-border bg-card hover:bg-accent`}
             >
               Cancel
-            </button>
+            </Button>
           )}
         </div>
       </fieldset>
@@ -173,7 +174,7 @@ function PasswordChangeForm({ canCancel, onCancel }) {
 
 export function AccountStatusBadge({ status }) {
   const label = status === 'ACTIVE' ? 'Active' : status === 'DISABLED' ? 'Disabled' : 'Not recorded';
-  return <Badge variant="outline" className={status === 'ACTIVE' ? 'border-primary/30 bg-primary/10 text-primary' : 'border-border bg-muted text-muted-foreground'}>{label}</Badge>;
+  return <Badge variant="outline" tone={status==='ACTIVE'?'success':'neutral'} icon={status==='ACTIVE'?'check':status==='DISABLED'?'disabled':'neutral'}>{label}</Badge>;
 }
 
 export function AccountSecurityContent() {
@@ -246,7 +247,7 @@ export function AccountSecurityContent() {
                 use elsewhere.
               </p>
 
-              <button
+              <Button intent="security"
                 type="button"
                 disabled={busy}
                 onClick={() => setShowPasswordForm(true)}
@@ -254,7 +255,7 @@ export function AccountSecurityContent() {
               >
                 <KeyRound aria-hidden="true" className="size-4" />
                 Change my password
-              </button>
+              </Button>
             </>
           )}</>}
         </section>

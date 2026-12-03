@@ -144,3 +144,7 @@
 .leave-detail-dialog{max-width:42rem;}
 .leave-personal-request{display:flex;flex-direction:column;min-width:0;}
 .leave-personal-request>button{align-self:flex-start;margin-top:auto;}
+
+/* Page-wide input sizing must not stretch ThemedSelect's clipped native fallback. */
+.leave-workspace select.sr-only,
+.attendance-workspace select.sr-only {width:1px;height:1px;max-width:1px;}

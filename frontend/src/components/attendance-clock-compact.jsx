@@ -1,3 +1,4 @@
+import {Badge} from '@/components/ui/badge';
 import {Link} from 'react-router';
 import {CalendarDays,LogIn,LogOut,RefreshCw} from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -19,12 +20,12 @@ export default function AttendanceClockCompact({data,loading,actionLoading,error
  const status=loading?'Loading status':error?'Status unavailable':data?actual:'Status unavailable';
  const tone=record?.isMissingCheckout||record?.status==='MISSING_CHECKOUT'?'warning':data?.canClockOut?'checked-in':completed?'completed':exceptional?'warning':'neutral';
  return <div className="duty-clock" aria-busy={loading||actionLoading}>
-  <header className="hr-card-heading duty-clock-heading"><h2><CalendarDays aria-hidden="true"/>My Duty</h2><Button variant="outline" size="icon" className="duty-clock-refresh" aria-label="Refresh attendance status" title="Refresh attendance status" disabled={loading||actionLoading} onClick={onRefresh}><RefreshCw aria-hidden="true" className={loading?'animate-spin':''}/></Button></header>
-  <span className="duty-clock-status" data-tone={tone} role="status" aria-label="Attendance status" aria-live="polite" aria-atomic="true"><span aria-hidden="true" className="duty-clock-dot"/>{status}</span>
+  <header className="hr-card-heading duty-clock-heading"><h2><CalendarDays aria-hidden="true"/>My Duty</h2><Button intent="refresh" variant="outline" size="icon" className="duty-clock-refresh" aria-label="Refresh attendance status" title="Refresh attendance status" disabled={loading||actionLoading} onClick={onRefresh}><RefreshCw aria-hidden="true" className={loading?'animate-spin':''}/></Button></header>
+  <Badge variant="outline" tone={tone==='warning'?'warning':tone==='checked-in'||tone==='completed'?'success':'neutral'} icon={tone==='warning'?'alert':tone==='checked-in'?'clock':tone==='completed'?'check':'neutral'} role="status" aria-label="Attendance status" aria-live="polite" aria-atomic="true">{status}</Badge>
   {loading?<p role="status" className="hr-muted">Loading attendance status...</p>:<>
    {schedule&&<div className="duty-clock-schedule"><p className="duty-clock-shift">{dutyTime(schedule.startsAt,zone)} – {dutyTime(schedule.endsAt,zone)}</p><p className="duty-clock-dates">{dutyDate(schedule.startsAt,zone)}{overnight&&<> – {dutyDate(schedule.endsAt,zone)} <span>(next day)</span></>}</p><p className="duty-clock-zone">{zone}</p></div>}
    {scheduleResource?.loading&&!schedule&&<p role="status" className="hr-muted">Loading assigned schedule...</p>}
-   {scheduleResource?.error&&<div role="alert" className="duty-clock-warning"><p>Assigned schedule unavailable: {scheduleResource.error.message}</p><Button variant="outline" size="sm" onClick={scheduleResource.retry}>Retry my duty</Button></div>}
+   {scheduleResource?.error&&<div role="alert" className="duty-clock-warning"><p>Assigned schedule unavailable: {scheduleResource.error.message}</p><Button intent="refresh" variant="outline" size="sm" onClick={scheduleResource.retry}>Retry my duty</Button></div>}
    {!error&&data&&<><dl className="duty-clock-times"><div><dt>Clock in</dt><dd>{record?.clockInAt?attendanceInstant(record.clockInAt,record.scheduleTimeZone||zone):'—'}</dd></div><div><dt>Clock out</dt><dd>{record?.clockOutAt?attendanceInstant(record.clockOutAt,record.scheduleTimeZone||zone):'—'}</dd></div></dl>
    {showRestriction&&<p className="duty-clock-warning">{explanation}</p>}
    {nextDuty&&<p className="duty-clock-warning">{nextDuty}</p>}

@@ -66,7 +66,7 @@ export function attendanceStatus(record, now) {
  const tone=complete||record?.status==='CORRECTED'?'blue':missing?'red':record?.status==='OPEN'?'green':'neutral';
  const label=complete?'Completed':record?.status==='CORRECTED'?'Corrected':missing?'Missing Clock-Out':record?.status==='OPEN'?'On Duty':record?.status||'Not clocked in';
  const colors={blue:'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300',red:'border-destructive/30 bg-destructive/10 text-destructive',green:'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',neutral:'border-border bg-muted text-muted-foreground'};
- return {label,className:'inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium '+colors[tone]};
+ return {label,tone:tone==='red'?'warning':tone==='blue'||tone==='green'?'success':'neutral',icon:tone==='red'?'alert':tone==='blue'?'check':tone==='green'?'clock':'neutral',className:'inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium '+colors[tone]};
 }
 export function attendanceDate(value) {
  if(!value||!Number.isFinite(Date.parse(value)))return '—';

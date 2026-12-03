@@ -12,7 +12,7 @@ export function ResourceState({ resource, label, children }) {
     <div className="hr-state" role="alert">
       <p>{label} unavailable</p>
       <p className="hr-muted">{resource.error.message}</p>
-      <Button variant="outline" size="sm" onClick={resource.retry}>
+      <Button intent="refresh" variant="outline" size="sm" onClick={resource.retry}>
         Retry {label}
       </Button>
     </div>

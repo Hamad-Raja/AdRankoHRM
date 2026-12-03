@@ -59,9 +59,9 @@ function ProfileWorkDetails({employeeId}) {
   const assignment = employee?.assignments[0];
   const employment = employee?.employmentEpisodes[0];
   return <ProfilePanel title="Work Details" icon={BriefcaseBusiness}>
-    <div className="mt-4 flex justify-end"><Button onClick={() => void resource.reload().catch(() => {})}>Refresh profile</Button></div>
+    <div className="mt-4 flex justify-end"><Button intent="refresh" onClick={() => void resource.reload().catch(() => {})}>Refresh profile</Button></div>
     {resource.loading ? <p role="status" className="mt-4 text-sm text-muted-foreground">Loading your profile...</p>
-      : resource.error ? <div role="alert" className="mt-4 text-sm"><p>{resource.error.message}</p><Button variant="outline" className="mt-3" onClick={() => void resource.reload().catch(() => {})}>Retry profile</Button></div>
+      : resource.error ? <div role="alert" className="mt-4 text-sm"><p>{resource.error.message}</p><Button intent="refresh" variant="outline" className="mt-3" onClick={() => void resource.reload().catch(() => {})}>Retry profile</Button></div>
       : <ProfileFields rows={[
         ['Designation', assignment?.designation?.name],
         ['Department', assignment?.department?.name || assignment?.team?.department?.name],
@@ -155,7 +155,7 @@ export default function MyProfilePage() {
       className="min-w-0 space-y-6 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
       {tab === 'security' ? <AccountSecurityContent />
         : resource.loading ? <p role="status">Loading your profile...</p>
-        : resource.error ? <div role="alert"><p>{resource.error.message}</p><Button onClick={() => void resource.reload().catch(() => {})}>Retry profile</Button></div>
+        : resource.error ? <div role="alert"><p>{resource.error.message}</p><Button intent="refresh" onClick={() => void resource.reload().catch(() => {})}>Retry profile</Button></div>
         : !employee ? <p>No employee profile is linked to your account. Account &amp; Security is still available.</p>
         : tab === 'personal' ? <>
           <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">

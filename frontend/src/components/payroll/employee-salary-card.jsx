@@ -1,17 +1,18 @@
 import PaymentProfileCard from './payment-profile-card';
-import {History, UserRound} from 'lucide-react';
+import {History, Pencil, UserRound} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {pkr} from './payroll-format';
 
-export default function EmployeeSalaryCard({employee,resource,currentSalary,payrollSalary,month,todayMonth,disabled,canRevise,onRevise}) {
+export default function EmployeeSalaryCard({employee,resource,currentSalary,payrollSalary,month,todayMonth,disabled,canRevise,onRevise,tintRevision=false}) {
   const versions=resource.data?.versions||[];
   const hasHistory=versions.length>0;
   const boundary=resource.data?.rehireBoundaries?.find(b=>b.month<=todayMonth);
   const unconfigured=boundary&&!currentSalary&&!versions.some(v=>v.effectiveMonth>=boundary.month&&!boundary.excludedVersionIds.includes(v.id));
+  const tintedRevision=tintRevision&&!(resource.data&&(!hasHistory||unconfigured));
   return <section aria-label="Employee salary" aria-busy={resource.loading} className="min-w-0 rounded-2xl border border-border bg-card text-card-foreground">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5 sm:px-6">
       <div className="min-w-0"><h2 className="text-lg font-semibold">Employee Salary</h2><p className="mt-1 break-words text-sm text-muted-foreground">{employee?<>{employee.fullName} <span className="whitespace-nowrap">· {employee.employeeCode}</span></>:'Select an employee to review their salary.'}</p>{resource.data?.employee.organization&&<p className="mt-1 break-words text-xs text-muted-foreground">{[resource.data.employee.organization.department,resource.data.employee.organization.designation].filter(Boolean).join(' · ')}</p>}</div>
-      {employee&&canRevise&&<Button variant="outline" disabled={disabled||!resource.data} onClick={onRevise}><History aria-hidden="true"/>{resource.data&&(!hasHistory||unconfigured)?'Set Up Salary':'Revise Pay'}</Button>}
+      {employee&&canRevise&&<Button variant="outline" className={tintedRevision?'border-primary/25 bg-primary/10 text-primary hover:border-primary/40 hover:bg-primary/20 hover:text-primary':undefined} disabled={disabled||!resource.data} onClick={onRevise}>{tintedRevision?<Pencil aria-hidden="true"/>:<History aria-hidden="true"/>}{resource.data&&(!hasHistory||unconfigured)?'Set Up Salary':'Revise Pay'}</Button>}
     </div>
     {!employee?<div className="flex flex-col items-center gap-3 px-5 py-10 text-center"><span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary"><UserRound aria-hidden="true" className="size-5"/></span><p className="text-sm text-muted-foreground">Choose an employee above to view monthly basic pay, effective month and salary history.</p></div>
       :resource.loading?<p role="status" className="p-6 text-sm text-muted-foreground">Loading salary history…</p>

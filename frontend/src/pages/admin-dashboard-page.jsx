@@ -262,7 +262,7 @@ export default function AdminDashboard() {
           </p>
         </div>
         <DashboardHeadset />
-        <Button
+        <Button intent="refresh"
           variant="outline"
           size="icon"
           className="hr-refresh"

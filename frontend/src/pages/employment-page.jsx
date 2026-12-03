@@ -159,7 +159,7 @@ export default function EmploymentPage() {
     }
   }
   const action = (name, label, options={}) => (
-    <Button
+    <Button intent={({self:'submit',record:'create',termination:'create',rehire:'create',review:'edit',fallback:'return',prepare:'edit',submit:'submit',approve:'approve',return:'return',withdraw:'return',cancel:'archive',reject:'reject',clearance:'edit',disable:'archive',enable:'approve',process:'complete'})[name]}
       key={name}
       data-employment-action={name}
       variant={
@@ -210,7 +210,7 @@ export default function EmploymentPage() {
             {manage?"Resignation, approved exits, clearance and rehire. Access follows confirmed shift times in Asia/Karachi.":"Track your resignation and confirmed exit arrangements."}
           </p>
         </div>
-        <Button variant="outline" disabled={busy} onClick={() => void reload()}>
+        <Button intent="refresh" variant="outline" disabled={busy} onClick={() => void reload()}>
           Reload employment records
         </Button>
       </header>
@@ -253,7 +253,7 @@ export default function EmploymentPage() {
             (e) => !e.endDate && e.status !== "EXITED",
           ) &&
           action("self", "Submit my resignation")}
-        {user.role==='ADMIN'&&myResignation.data?.case&&<Button disabled={busy||uncertain} onClick={()=>openRecord(myResignation.data.case)}>View my resignation</Button>}
+        {user.role==='ADMIN'&&myResignation.data?.case&&<Button intent="view" disabled={busy||uncertain} onClick={()=>openRecord(myResignation.data.case)}>View my resignation</Button>}
         {canUse && user.role === "HR" && employee && (
           <>
             {openEmployment && (
@@ -271,7 +271,7 @@ export default function EmploymentPage() {
           disableAllowed &&
           action("disable", "Disable account access")}
         {canUse && manage && (
-          <Button
+          <Button intent="complete"
             variant="outline"
             disabled={busy || uncertain}
             onClick={() => setMode("process")}
@@ -286,7 +286,7 @@ export default function EmploymentPage() {
       ) : list.error ? (
         <div role="alert" className="space-y-3">
           <p>{list.error.message}</p>
-          <Button onClick={() => void list.reload().catch(() => {})}>
+          <Button intent="refresh" onClick={() => void list.reload().catch(() => {})}>
             Retry employment cases
           </Button>
         </div>
@@ -334,7 +334,7 @@ export default function EmploymentPage() {
                       <td className="max-w-56 whitespace-normal break-words px-4 py-4">{personalStage(row).nextAction}</td><td className="px-4 py-4">{readable(row.source)}</td>
                       <td className="px-4 py-4">{dateTime(row.submittedAt)}</td>
                       <td className="px-4 py-4">
-                        <Button
+                        <Button intent="view"
                           variant="outline"
                           size="sm"
                           onClick={() => openRecord(row)}
@@ -401,7 +401,7 @@ export default function EmploymentPage() {
                 ) : detail.error ? (
                   <div role="alert">
                     <p>{detail.error.message}</p>
-                    <Button
+                    <Button intent="refresh"
                       onClick={() => void detail.reload().catch(() => {})}
                     >
                       Retry case
@@ -451,7 +451,7 @@ export default function EmploymentPage() {
                 )}
               </div>
               <footer className="flex shrink-0 justify-end border-t border-border pt-4">
-                <Button variant="outline" disabled={busy} onClick={close}>
+                <Button intent="close" variant="outline" disabled={busy} onClick={close}>
                   Close
                 </Button>
               </footer>

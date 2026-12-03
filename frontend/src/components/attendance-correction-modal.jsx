@@ -198,7 +198,7 @@ function CorrectionDialog({
           </div>
 
           <div className="flex justify-end gap-2.5 pt-3 border-t border-border/80">
-            <Button
+            <Button intent="cancel"
               type="button"
               variant="outline"
               size="sm"
@@ -208,7 +208,7 @@ function CorrectionDialog({
             >
               Cancel
             </Button>
-            <Button
+            <Button intent="submit"
               type="submit"
               size="sm"
               disabled={submitting}

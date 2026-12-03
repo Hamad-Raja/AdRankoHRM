@@ -24,6 +24,6 @@ export default function MyShift() {
       <p>Next scheduled duty: {data.next ? `${data.next.scheduleDate}, 19:00 → 05:00 next day (${data.next.timeZone})` : 'No confirmed next duty found within the next 366 days'}</p>
       </>}
     </>}
-    <p className="text-sm text-muted-foreground">Schedules describe planned duty only. Overnight duty belongs to the date it starts; this does not record attendance.</p><Button variant="outline" onClick={()=>setRevision(v=>v+1)}>Refresh my shift</Button>
+    <p className="text-sm text-muted-foreground">Schedules describe planned duty only. Overnight duty belongs to the date it starts; this does not record attendance.</p><Button intent="refresh" variant="outline" onClick={()=>setRevision(v=>v+1)}>Refresh my shift</Button>
   </Panel>;
 }

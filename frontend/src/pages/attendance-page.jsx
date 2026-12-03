@@ -1,3 +1,4 @@
+import {Badge} from '@/components/ui/badge';
 import {FieldTextarea} from '@/components/ui/field-input';
 import {ThemedSelect} from '@/components/ui/themed-select';
 import {apiRequest} from '@/lib/api';
@@ -365,7 +366,7 @@ export default function AttendancePage() {
                 onChange={(e) => setSummaryDate(e.target.value)}
                 className="h-9 w-44 text-sm font-normal"
               />
-              <Button
+              <Button intent="refresh"
                 variant="outline"
                 size="sm"
                 onClick={() => loadSummary(summaryDate)}
@@ -508,14 +509,14 @@ export default function AttendancePage() {
                             : "—"}
                         </td>
                         <td className="py-3 px-4">
-                          <span className={attendanceStatus(r).className}>{attendanceStatus(r).label}</span>
+                          <Badge variant="outline" tone={attendanceStatus(r).tone} icon={attendanceStatus(r).icon}>{attendanceStatus(r).label}</Badge>
                           {r.approvedAdjustment && <p className="text-xs">Approved adjustment: {r.approvedAdjustment.clockInAt} to {r.approvedAdjustment.clockOutAt || "unresolved"}; {r.approvedAdjustment.minutes ?? "unresolved"} minutes (not payable).</p>}
                         </td>
                         <td className="py-3 px-4">
                           {r.isLate ? (
-                            <span className="rounded-md border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                            <Badge variant="outline" tone="warning" icon="clock">
                               Late
-                            </span>
+                            </Badge>
                           ) : (
                             <span className="rounded-md border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                               On Time
@@ -584,7 +585,7 @@ export default function AttendancePage() {
                   <option value="CORRECTED">Corrected</option></>}
                 </ThemedSelect>
               </div>
-              <Button
+              <Button intent="submit"
                 size="sm"
                 variant={isManager ? "default" : "secondary"}
                 onClick={() => {
@@ -597,7 +598,7 @@ export default function AttendancePage() {
                 <span>Apply Filter</span>
               </Button>
               {(filterDateFrom || filterDateTo || filterStatus) && (
-                <Button
+                <Button intent="reset"
                   size="sm"
                   variant="ghost"
                   onClick={() => {
@@ -688,25 +689,25 @@ export default function AttendancePage() {
                             : "—"}
                         </td>
                         <td className="py-3 px-4">
-                          <span className={attendanceStatus(r).className}>{r._teamRow ? teamStatus(r._teamRow) : attendanceStatus(r).label}</span>
+                          <Badge variant="outline" tone={attendanceStatus(r).tone} icon={attendanceStatus(r).icon}>{r._teamRow ? teamStatus(r._teamRow) : attendanceStatus(r).label}</Badge>
                           {r.approvedAdjustment && (isManager ? <details className="attendance-adjustment-details"><summary>Approved adjustment</summary><p>{r.approvedAdjustment.clockInAt} to {r.approvedAdjustment.clockOutAt || "unresolved"}; {r.approvedAdjustment.minutes ?? "unresolved"} minutes (not payable). Original punches remain unchanged.</p></details> : <p className="text-xs">Approved adjustment: {r.approvedAdjustment.clockInAt} to {r.approvedAdjustment.clockOutAt || "unresolved"}; {r.approvedAdjustment.minutes ?? "unresolved"} minutes (not payable).</p>)}
                         </td>
                         <td className="py-3 px-4">
                           <div className="flex flex-wrap gap-1.5">
                             {r.isLate && (
-                              <span className="rounded-md border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                              <Badge variant="outline" tone="warning" icon="clock">
                                 Late
-                              </span>
+                              </Badge>
                             )}
                             {r.isEarlyDeparture && (
-                              <span className="rounded-md border border-rose-500/30 bg-rose-500/15 px-2 py-0.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                              <Badge variant="outline" tone="warning" icon="alert">
                                 Early Clock-Out
-                              </span>
+                              </Badge>
                             )}
                             {r.isMissingCheckout && (
-                              <span className="rounded-md border border-destructive/30 bg-destructive/15 px-2 py-0.5 text-xs font-semibold text-destructive">
+                              <Badge variant="outline" tone="warning" icon="alert">
                                 Missing Clock-Out
-                              </span>
+                              </Badge>
                             )}
                             {!r.isLate && !r.isEarlyDeparture && !r.isMissingCheckout && (
                               <span className="text-xs text-muted-foreground">—</span>
@@ -772,7 +773,7 @@ export default function AttendancePage() {
                   Review employee requests for missing checkouts or time adjustments.
                 </p>
               </div>
-              <Button
+              <Button intent="refresh"
                 variant="outline"
                 size="sm"
                 onClick={loadCorrections}
@@ -840,7 +841,7 @@ export default function AttendancePage() {
                         </td>
                         <td className="py-3 px-4 text-right">
                           <div className="ml-auto flex max-w-64 flex-wrap justify-end gap-2">
-                            <Button
+                            <Button intent="approve"
                               size="sm"
                               variant="success"
                               onClick={() => openReviewDialog(c, "APPROVED")}
@@ -850,7 +851,7 @@ export default function AttendancePage() {
                               <Check className="size-3.5" />
                               <span>Approve</span>
                             </Button>
-                            <Button
+                            <Button intent="reject"
                               size="sm"
                               variant="destructive"
                               onClick={() => openReviewDialog(c, "REJECTED")}
@@ -943,7 +944,7 @@ export default function AttendancePage() {
             </div>
 
             <div className="flex justify-end gap-2.5 pt-3 border-t border-border/80">
-              <Button
+              <Button intent="cancel"
                 type="button"
                 variant="outline"
                 size="sm"
@@ -953,7 +954,7 @@ export default function AttendancePage() {
               >
                 Cancel
               </Button>
-              <Button
+              <Button intent={reviewDecision==='APPROVED'?'approve':'reject'}
                 type="submit"
                 variant={reviewDecision === "APPROVED" ? "success" : "destructive"}
                 disabled={reviewing}

@@ -21,7 +21,7 @@ export default function ScopedEmployeesPage() {
           <h1 className="text-2xl font-bold tracking-tight sm:text-4xl sm:text-3xl leading-tight">My Team</h1>
           <p className="mt-2 text-base text-muted-foreground">Your team's profiles, roles, and employment details.</p>
         </div>
-        <Button size="lg" onClick={() => setRevision(v => v + 1)}>
+        <Button intent="refresh" size="lg" onClick={() => setRevision(v => v + 1)}>
           <RefreshCw aria-hidden="true" />Refresh profiles
         </Button>
       </header>
@@ -85,7 +85,7 @@ export default function ScopedEmployeesPage() {
     <section className="mx-auto min-w-0 max-w-[1440px] space-y-6" aria-label="My organization">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0"><h1 className="text-2xl font-bold tracking-tight sm:text-4xl sm:text-3xl leading-tight">My Organization</h1><p className="mt-2 text-base text-muted-foreground">Your current placement and employment history.</p></div>
-        <Button size="lg" onClick={() => setRevision(v => v + 1)}><RefreshCw aria-hidden="true" />Refresh profile</Button>
+        <Button intent="refresh" size="lg" onClick={() => setRevision(v => v + 1)}><RefreshCw aria-hidden="true" />Refresh profile</Button>
       </header>
       {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{error}</p>}
 

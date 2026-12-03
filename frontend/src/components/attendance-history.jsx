@@ -1,3 +1,4 @@
+import {Badge} from '@/components/ui/badge';
 import {attendanceStatus,attendanceDate} from '@/lib/attendance-clock-presentation';
 import { useState, useEffect, useCallback, useRef, useId } from "react";
 import { Button } from "@/components/ui/button";
@@ -154,12 +155,12 @@ export default function AttendanceHistory({ refreshTrigger = 0 }) {
               className="h-9 w-full text-sm"
             />
           </div>
-          <Button type="submit" size="sm" variant="default" className="h-9 gap-1.5 text-sm font-semibold px-3.5">
+          <Button intent="submit" type="submit" size="sm" variant="default" className="h-9 gap-1.5 text-sm font-semibold px-3.5">
             <Filter className="size-3.5" />
             <span>Apply</span>
           </Button>
           {(dateFrom || dateTo) && (
-            <Button
+            <Button intent="reset"
               type="button"
               size="sm"
               variant="ghost"
@@ -237,25 +238,25 @@ export default function AttendanceHistory({ refreshTrigger = 0 }) {
                         : "—"}
                     </td>
                     <td className="py-3 px-3.5">
-                      <span className={attendanceStatus(r).className}>{attendanceStatus(r).label}</span>
+                      <Badge variant="outline" tone={attendanceStatus(r).tone} icon={attendanceStatus(r).icon}>{attendanceStatus(r).label}</Badge>
                       {r.approvedAdjustment && <p className="text-xs">Approved adjustment: {r.approvedAdjustment.clockInAt} to {r.approvedAdjustment.clockOutAt || "unresolved"}; {r.approvedAdjustment.minutes ?? "unresolved"} minutes.</p>}
                     </td>
                     <td className="py-3 px-3.5">
                       <div className="flex flex-wrap gap-1.5">
                         {r.isLate && (
-                          <span className="rounded-md border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                          <Badge variant="outline" tone="warning" icon="clock">
                             Late
-                          </span>
+                          </Badge>
                         )}
                         {r.isEarlyDeparture && (
-                          <span className="rounded-md border border-rose-500/30 bg-rose-500/15 px-2 py-0.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                          <Badge variant="outline" tone="warning" icon="alert">
                             Early Clock-Out
-                          </span>
+                          </Badge>
                         )}
                         {r.isMissingCheckout && (
-                          <span className="rounded-md border border-destructive/30 bg-destructive/15 px-2 py-0.5 text-xs font-semibold text-destructive">
+                          <Badge variant="outline" tone="warning" icon="alert">
                             Missing Clock-Out
-                          </span>
+                          </Badge>
                         )}
                         {!r.isLate && !r.isEarlyDeparture && !r.isMissingCheckout && (
                           <span className="text-xs text-muted-foreground">—</span>
@@ -263,7 +264,7 @@ export default function AttendanceHistory({ refreshTrigger = 0 }) {
                       </div>
                     </td>
                     <td className="py-3 px-3.5 text-right">
-                      <Button
+                      <Button intent="edit"
                         size="sm"
                         variant="outline"
                         onClick={() => {
@@ -326,17 +327,7 @@ export default function AttendanceHistory({ refreshTrigger = 0 }) {
                       {c.reason}
                     </td>
                     <td className="py-3 px-3.5">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium border ${
-                          c.status === "APPROVED"
-                            ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                            : c.status === "REJECTED"
-                            ? "border-destructive/30 bg-destructive/15 text-destructive"
-                            : "border-amber-500/30 bg-amber-500/15 text-amber-600 dark:text-amber-400"
-                        }`}
-                      >
-                        {c.status}
-                      </span>
+                      <Badge variant="outline" tone={({APPROVED:'success',PENDING:'warning',REJECTED:'danger'})[c.status]||'neutral'} icon={({APPROVED:'check',PENDING:'clock',REJECTED:'rejected'})[c.status]||'neutral'}>{c.status}</Badge>
                     </td>
                     <td className="py-3 px-3.5 text-sm text-muted-foreground">
                       {c.reviewReason || "Pending review"}
