@@ -1,0 +1,5 @@
+.employee-create-dialog.employee-create-dialog {width:calc(100vw - 24px);max-width:960px;max-height:calc(100svh - 24px);max-height:calc(100dvh - 24px);}
+.employee-create-dialog > form {flex:1;min-width:0;}
+.employee-create-dialog > form > nav {flex-shrink:0;}
+.employee-create-dialog > form > div {min-width:0;}
+@media (min-width:640px) {.employee-create-dialog.employee-create-dialog {width:90vw;max-height:calc(100svh - 40px);max-height:calc(100dvh - 40px);}}

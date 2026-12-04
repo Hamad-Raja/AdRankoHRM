@@ -1,3 +1,4 @@
+import './employee-create-dialog.css';
 import CnicCopyFields from '@/components/employees/cnic-copy-fields';
 import {uploadDocument} from '@/services/organization.service';
 import {ApiError} from '@/lib/api';
@@ -74,7 +75,7 @@ export default function EmployeeCreatePage(){
       setError(issue);if(failure.status===401||failure.code==='PASSWORD_CHANGE_REQUIRED')void refreshSession();return issue;
     }finally{lock.current=false;if(alive.current&&!controller.signal.aborted)setBusy(false);}
   }
-  return <AppDialog title="Add New Employee" description="Create an employee and login, then optionally set their starting salary." busy={busy} dirty={dirty} uncertain={error?.uncertain} error={error} onReload={reviewDirectory} recoveryLabel="Check employee directory" recoveryDescription="Check whether this employee was created before starting another request. No automatic retry was sent." onClose={close}>
+  return <AppDialog className="employee-create-dialog" title="Add New Employee" description="Create an employee and login, then optionally set their starting salary." busy={busy} dirty={dirty} uncertain={error?.uncertain} error={error} onReload={reviewDirectory} recoveryLabel="Check employee directory" recoveryDescription="Check whether this employee was created before starting another request. No automatic retry was sent." onClose={close}>
     {safeClose=>created?<><div className="min-h-0 space-y-4 overflow-y-auto pb-5"><p role="status" className="text-sm">Employee created: <strong>{created.fullName}</strong> &middot; {created.employeeCode}. CNIC copies are uploaded separately to this employee's private Documents.</p><CnicCopyFields files={copies} disabled={busy} onChange={changeCopy}/></div><footer className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-border pt-4"><Button intent="view" variant="outline" disabled={busy} onClick={safeClose}>View employee</Button><Button intent="refresh" disabled={busy} onClick={()=>void retryCopies()}>{busy?'Uploading CNIC copies...':'Retry CNIC uploads'}</Button></footer></>:<EmployeeCreationForm busy={busy} blocked={error?.uncertain===true} onSave={save} onClose={safeClose} onDirtyChange={setDirty}/>}
   </AppDialog>;
 }
